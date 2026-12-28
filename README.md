@@ -1,4 +1,6 @@
-# PAJSK 2027 (web guru)
+# Kokurikulum 2027 (web guru)
+
+Alamat: https://kokurikulum.sekolahtinta.my/ . PAJSK ialah salah satu bahagian dalam sistem ini.
 
 - `docs/` web yang dihos oleh GitHub Pages (hasil binaan, jangan sunting kecuali `config.js`)
 - `web/` kod sumber web (React + Vite). Bina: `cd web && npm install && npm run build`

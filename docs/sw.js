@@ -1,7 +1,7 @@
-/* Service worker PAJSK: memaparkan notifikasi walaupun web sudah ditutup. Tiada simpanan luar talian. */
+/* Service worker Kokurikulum: memaparkan notifikasi walaupun web sudah ditutup. Tiada simpanan luar talian. */
 'use strict';
 const API = new URL(self.location.href).searchParams.get('api') || '';
-const UMUM = { tajuk: 'Peringatan kokurikulum', isi: 'Anda ada aktiviti kokurikulum. Buka PAJSK untuk butiran.', tag: 'umum' };
+const UMUM = { tajuk: 'Peringatan kokurikulum', isi: 'Anda ada aktiviti kokurikulum. Buka web Kokurikulum untuk butiran.', tag: 'umum' };
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 

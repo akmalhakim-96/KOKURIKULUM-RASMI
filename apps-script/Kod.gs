@@ -600,7 +600,7 @@ function terimaTg_(u) {
     var c = CacheService.getScriptCache(), kod = c.get('tg:kod');
     if (kod && m.text === '/start ' + kod) {
       c.remove('tg:kod'); PropertiesService.getScriptProperties().setProperty('TELEGRAM_CHAT', String(m.chat.id));
-      tg_('sendMessage', { chat_id: m.chat.id, text: '✅ Telegram sudah disambungkan ke PAJSK 2027. Rekod baru akan dihantar ke sini untuk kelulusan.' });
+      tg_('sendMessage', { chat_id: m.chat.id, text: '✅ Telegram sudah disambungkan ke sistem Kokurikulum. Rekod baru akan dihantar ke sini untuk kelulusan.' });
     } else if (chat && String(m.chat.id) === chat) tg_('sendMessage', { chat_id: chat, text: 'Rekod baru akan muncul di sini. Senarai penuh ada dalam web.', reply_markup: { inline_keyboard: [[{ text: '🌐 Buka web', url: WEB }]] } });
     return;
   }
@@ -691,14 +691,14 @@ function emelPeringatan_(g) {
   var nota = [tanda ? 'Sila tanda kehadiran murid dalam sistem selepas perjumpaan.' : '', ketua ? 'Kehadiran rumah sukan ditanda oleh ketua rumah sukan.' : ''].filter(Boolean);
   var kaki = 'Emel ini dihantar secara automatik berdasarkan takwim kokurikulum.';
   return {
-    to: g.emel, name: 'PAJSK Sekolah Tinta',
+    to: g.emel, name: 'Kokurikulum Sekolah Tinta',
     subject: 'Peringatan kokurikulum: ' + bila(satu) + ', ' + tarikhPenuh_(satu.tarikh),
     body: ['Assalamualaikum dan salam sejahtera ' + g.nama + ',', '', 'Peringatan aktiviti kokurikulum:', ''].concat(g.acara.map(function (a) {
       return bila(a) + ' - ' + tarikhPenuh_(a.tarikh) + '\n' + a.nama + ' (Minggu ' + a.minggu + ')\nTempat: ' + (a.tempat || 'Belum ditetapkan') + '\n';
     }), nota, ['', 'Buka sistem: ' + WEB, '', kaki]).join('\n'),
     htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0f172a;max-width:560px"><p>Assalamualaikum dan salam sejahtera <b>' + html_(g.nama) + '</b>,</p><p>Peringatan aktiviti kokurikulum:</p>' + g.acara.map(function (a) {
       return '<div style="border:1px solid #cbd5e1;border-radius:12px;padding:14px 16px;margin:0 0 12px"><div style="color:#1d4ed8;font-weight:bold">' + bila(a) + ' · ' + tarikhPenuh_(a.tarikh) + '</div><div style="font-size:18px;font-weight:bold">' + html_(a.nama) + '</div><div>Minggu ' + a.minggu + '</div><div>Tempat: ' + html_(a.tempat || 'Belum ditetapkan') + '</div></div>';
-    }).join('') + nota.map(function (n) { return '<p>' + n + '</p>'; }).join('') + '<p><a href="' + WEB + '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:10px">Buka sistem PAJSK</a></p><p style="color:#64748b;font-size:12px">' + kaki + '</p></div>'
+    }).join('') + nota.map(function (n) { return '<p>' + n + '</p>'; }).join('') + '<p><a href="' + WEB + '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:10px">Buka sistem Kokurikulum</a></p><p style="color:#64748b;font-size:12px">' + kaki + '</p></div>'
   };
 }
 function tabEmel_() {
@@ -900,7 +900,7 @@ function ujiNotis_(guru, d) {
   var id = idLanggan_(endpoint_(d.endpoint)), c = CacheService.getScriptCache(), k = 'uji:' + guru.emel, n = Number(c.get(k) || 0);
   if (n >= 5) throw ralat_('Terlalu banyak ujian. Cuba lagi selepas 10 minit.');
   c.put(k, String(n + 1), 600);
-  var ikut = {}; ikut[guru.emel] = [{ tajuk: 'Ujian notifikasi PAJSK', isi: 'Notifikasi sudah sedia. Anda akan diingatkan 2 hari sebelum aktiviti dan pada hari itu.', tag: 'uji' }];
+  var ikut = {}; ikut[guru.emel] = [{ tajuk: 'Ujian notifikasi Kokurikulum', isi: 'Notifikasi sudah sedia. Anda akan diingatkan 2 hari sebelum aktiviti dan pada hari itu.', tag: 'uji' }];
   var h = kirimPush_(ikut, '', id);
   if (h.tamat) throw ralat_('Langganan telefon ini sudah tamat. Matikan notifikasi, kemudian pasang semula.');
   if (!h.berjaya) throw ralat_('Notifikasi ujian gagal dihantar. Cuba lagi sebentar.');

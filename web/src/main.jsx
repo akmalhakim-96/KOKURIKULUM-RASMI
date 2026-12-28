@@ -36,7 +36,7 @@ function Hero({nama}){
   return()=>{clearTimeout(a);clearTimeout(b)}},[i,run]);
  const replay=()=>{setOut(false);setI(0);setRun(run+1)};
  const pecah=s=>s.split(/\s+/).filter(Boolean),hai=['Selamat datang',pecah(nama).map((w,k)=>[w,k>0])];
- const [kicker,words]=[hai,['Pentaksiran Aktiviti Jasmani, Sukan dan Kokurikulum',[['PAJSK'],[CFG.tahun,1]]],['Sistem Kokurikulum',pecah(CFG.nama).map(w=>[w])],hai][i];let n=0;
+ const [kicker,words]=[hai,['Unit Beruniform, Sukan, Kelab dan PAJSK',[['Kokurikulum'],[CFG.tahun,1]]],['Sistem Kokurikulum',pecah(CFG.nama).map(w=>[w])],hai][i];let n=0;
  return <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#1D4ED8] p-4 md:p-10 text-white">
  <div className="absolute inset-y-0 right-0 w-1/2 overflow-hidden opacity-30 md:opacity-80"><img src={CFG.gambar||banner} alt="" className="w-full h-full object-cover kenburns"/><div className="absolute inset-0 bg-gradient-to-r from-[#1E3A8A] to-transparent"/></div>
  <span key={'s'+i+run} className="hh-shine"/>
@@ -169,7 +169,7 @@ function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[
  return <div className="relative overflow-hidden min-h-screen bg-[#0B1528] flex flex-col items-center justify-center p-4">
  <span className="aurora w-80 h-80 bg-blue-600 -top-20 -left-20"/><span className="aurora w-72 h-72 bg-[#FACC15] opacity-25! -bottom-24 -right-16" style={{animationDelay:'-6s'}}/>
  <div className="stagger relative w-full max-w-sm bg-white rounded-3xl p-6 text-center space-y-4 shadow-2xl"><div className="flex justify-center"><div className="float"><Logo/></div></div>
-  <div><div className="text-[10px] font-black tracking-widest text-blue-600 uppercase">{CFG.nama}</div><h1 className="text-lg font-black text-slate-900">PAJSK {CFG.tahun}</h1><p className="text-xs text-slate-500 mt-1">Untuk cikgu. Guna emel sekolah, tiada kata laluan baru.</p></div>
+  <div><div className="text-[10px] font-black tracking-widest text-blue-600 uppercase">{CFG.nama}</div><h1 className="text-lg font-black text-slate-900">Kokurikulum {CFG.tahun}</h1><p className="text-xs text-slate-500 mt-1">Untuk cikgu. Guna emel sekolah, tiada kata laluan baru.</p></div>
   {sedia?<div className="min-h-[44px] flex justify-center"><div ref={ref} className={sibuk?'hidden':''}/>{sibuk&&<p role="status" className="text-sm font-black text-blue-700 flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin"/>Mengenal pasti cikgu…</p>}</div>:<p className="text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sistem belum disambungkan. Isi API_URL dan CLIENT_ID dalam config.js.</p>}
   {err&&<Ralat>{err}</Ralat>}
   <p className="text-[11px] text-slate-500">Hanya emel @sekolahtinta.edu.my yang ada ID dalam senarai guru boleh masuk.</p></div></div>}
@@ -181,7 +181,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const [notis,setNotis]=useState(false),[stNotis,setStNotis]=useState('');
  const [drawerOn,drawerOut]=usePresence(drawer),[bellOn,bellOut]=usePresence(bell,200);
  CFG=cfg;
- const setCfg=v=>{const g=gabung(v);CFG=g;setCfgState(g);document.title='PAJSK '+g.tahun+' | '+g.nama;try{localStorage.setItem('pajsk-tetapan',JSON.stringify(g))}catch{}};
+ const setCfg=v=>{const g=gabung(v);CFG=g;setCfgState(g);document.title='Kokurikulum '+g.tahun+' | '+g.nama;try{localStorage.setItem('pajsk-tetapan',JSON.stringify(g))}catch{}};
  const muat=async()=>{const x=await api('mula');vt(()=>{setD(x);setMula(false);setGagal('')})};
  const cuba=()=>{setGagal('');setMula(true);muat().catch(e=>{if(e.kod!=='SESI')setGagal(e.message)})};
  const segarkan=async()=>{setSegar(true);try{await muat()}catch(e){if(e.kod!=='SESI')alertMsg(e.message)}finally{setSegar(false)}};
