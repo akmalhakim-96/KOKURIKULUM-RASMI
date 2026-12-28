@@ -39,7 +39,7 @@ function doPost(e) {
     if (b.aksi === 'notis') return jawab_({ ok: true, data: notis_(d.endpoint) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
-    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_ };
+    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, b.aksi)) throw ralat_('Permintaan tidak dikenali.');
     return jawab_({ ok: true, data: aksi[b.aksi](guru, d, b.sesi) });
   } catch (x) {
@@ -484,8 +484,8 @@ function penapisRekod_(guru) {
   return function (r) { return r.emel === guru.emel || r.status === 'LULUS' && !!murid[kunciMurid_(r.nama, r.kelas)]; };
 }
 function rekod_(guru) {
-  return bacaRekod_(tabRekod_()).filter(penapisRekod_(guru)).map(function (r) {
-    var o = {}; MEDAN.forEach(function (m) { o[m] = r[m]; });
+  return bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).filter(penapisRekod_(guru)).map(function (r) {
+    var o = { ibuBapa: !!r.ibuBapa }; MEDAN.forEach(function (m) { o[m] = r[m]; });
     o.no = Number(r.no); o.saya = r.emel === guru.emel; delete o.emel;
     if (!guru.admin) delete o.skor;
     return o;
@@ -493,8 +493,9 @@ function rekod_(guru) {
 }
 function dokumen_(guru, d) {
   var boleh = penapisRekod_(guru), jumpa = null;
-  bacaRekod_(tabRekod_()).forEach(function (r) { if (!jumpa && r.dokumen.some(function (x) { return x.id && x.id === d.id; }) && boleh(r)) jumpa = r; });
+  bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).forEach(function (r) { if (!jumpa && r.dokumen.some(function (x) { return x.id && x.id === d.id; }) && boleh(r)) jumpa = r; });
   if (!jumpa) throw ralat_('Dokumen tidak dijumpai.');
+  if (jumpa.ibuBapa) return failSelamat_(d.id);
   var b = DriveApp.getFileById(d.id).getBlob();
   return { mime: b.getContentType(), data: Utilities.base64Encode(b.getBytes()) };
 }
@@ -537,6 +538,92 @@ function pasangRekod_(p) {
     if (n !== 'REKOD') sh.getRange(2, 1).setFormula('=IFERROR(FILTER(REKOD!A2:' + huruf_(LAJUR_REKOD.length - 1) + ',REKOD!C2:C="' + n + '"),"")');
   });
   if (!p.getProperty('DOKUMEN')) p.setProperty('DOKUMEN', DriveApp.createFolder('PAJSK 2027 - DOKUMEN').getId());
+}
+
+/* ---------- sijil daripada ibu bapa (kokurikulumpajsk.sekolahtinta.my) ---------- */
+/*
+ * Web ibu bapa menyimpan hantaran dalam tab PENCAPAIAN sheet ini. Keputusan ditulis pada baris yang sama,
+ * jadi ibu bapa nampak statusnya. Lajur dicari ikut tajuk, bukan kedudukan.
+ */
+var IBUBAPA_ID = '19F_10i0rkYUtcHAyV4k0dAaYu9PTUt7XEq0QSo_XH1c';
+var KAT_IB = ['Unit Beruniform', 'Sukan & Permainan', 'Kelab & Persatuan', 'Umum/Munasabah'];
+var TEMPAT_IB = ['Tempat Pertama', 'Tempat Kedua', 'Tempat Ketiga', 'Tempat Keempat', 'Tempat Kelima', 'Penyertaan Sahaja'];
+/** Garis panduan PAJSK. p = Jadual 7 (Penglibatan 1, 2, 3); c = Jadual 11 (tempat 1 hingga 5). */
+var JADUAL_IB = {
+  'Antarabangsa': { p: [20, 15, 10], c: [20, 19, 18, 17, 16] }, 'Kebangsaan': { p: [17, 12, 8], c: [17, 16, 15, 14, 13] },
+  'Negeri': { p: [14, 10, 6], c: [14, 13, 12, 11, 10] }, 'Daerah / Zon': { p: [11, 8, 4], c: [11, 10, 9, 8, 7] }, 'Sekolah': { p: [0, 0, 0], c: [8, 7, 6, 5, 4] }
+};
+var JENIS_IB = ['Penglibatan 1', 'Penglibatan 2', 'Penglibatan 3'];
+
+function tabIbuBapa_() {
+  var sh = SpreadsheetApp.openById(IBUBAPA_ID).getSheetByName('PENCAPAIAN');
+  if (!sh) throw ralat_('Tab PENCAPAIAN tiada dalam sheet ibu bapa.');
+  return sh;
+}
+function bacaIbuBapa_(sh) {
+  var v = sh.getDataRange().getDisplayValues(), h = v[0].map(kemas_), nilai = sh.getDataRange().getValues(), zon = sh.getParent().getSpreadsheetTimeZone(), hasil = [];
+  ['ID BUKTI', 'SUMBER', 'STATUS SEMAKAN', 'NAMA PROGRAM', 'NAMA MURID', 'KELAS'].forEach(function (t) { if (h.indexOf(t) < 0) throw ralat_('Lajur "' + t + '" tiada dalam tab PENCAPAIAN.'); });
+  for (var i = 1; i < v.length; i++) {
+    var x = function (t) { var c = h.indexOf(t); return c < 0 ? '' : v[i][c].trim(); };
+    var tarikh = function (t) { var c = h.indexOf(t), n = c < 0 ? '' : nilai[i][c]; return n instanceof Date ? Utilities.formatDate(n, zon, 'yyyy-MM-dd') : (x(t).match(/^\d{4}-\d{2}-\d{2}/) || [''])[0]; };
+    if (!x('ID BUKTI') || kemas_(x('SUMBER')) !== 'IBU BAPA') continue;
+    var dok = [['Sijil', 'SIJIL (PAUTAN)'], ['Surat PAJSK', 'SURAT PAJSK / BSKK (PAUTAN)']].map(function (d) { return { jenis: d[0], nama: d[0], id: (x(d[1]).match(/^https:\/\/(?:drive|docs)\.google\.com\/.*?(?:\/d\/|[?&]id=)([\w-]{10,})/) || [])[1], bersama: false }; }).filter(function (d) { return d.id; });
+    var ai = {}; try { ai = JSON.parse(x('SEMAKAN AI')) || {}; } catch (e) { /* tiada andaian */ }
+    var status = kemas_(x('STATUS SEMAKAN'));
+    hasil.push({ baris: i + 1, ibuBapa: true, id: x('ID BUKTI'), no: '1', status: status === 'LULUS' || status === 'DITOLAK' ? status : 'MENUNGGU', masa: tarikh('MASA HANTAR'), guru: 'Ibu bapa', emel: '', kategori: senaraiPadan_(KAT_IB, x('KATEGORI')), kumpulan: '', idMurid: x('ID MURID'), nama: x('NAMA MURID'), kelas: x('KELAS'), program: x('NAMA PROGRAM'), tarikh: tarikh('TARIKH ACARA'), tempat: '', penganjur: x('PENGANJUR'),
+      peringkat: senaraiPadan_(Object.keys(JADUAL_IB), x('PERINGKAT PENGLIBATAN')), pencapaian: senaraiPadan_(TEMPAT_IB, x('PENCAPAIAN')), jawatan: '', skor: x('MARKAH DILULUSKAN'), nota: '', dokumen: dok, sebab: status === 'DITOLAK' ? x('CATATAN PENYELARAS') : '', penyemak: x('DISEMAK OLEH'), masaSemak: tarikh('TARIKH SEMAK'),
+      jenis: senaraiPadan_(JENIS_IB, x('JAWATAN / PENGLIBATAN')), skorPenglibatan: x('MARKAH PENGLIBATAN DILULUSKAN'), penghantar: x('DIHANTAR OLEH').replace(/^IBU BAPA:\s*/, ''), keterangan: x('KETERANGAN'), catatan: x('CATATAN PENYELARAS'), ai: ai });
+  }
+  return hasil;
+}
+/** Rekod guru tidak boleh gagal hanya kerana sheet ibu bapa bermasalah. */
+function lulusIbuBapa_() {
+  try { return bacaIbuBapa_(tabIbuBapa_()).filter(function (r) { return r.status === 'LULUS'; }); }
+  catch (x) { console.error('Sheet ibu bapa: ' + String(x && x.message || x)); return []; }
+}
+function adminSahaja_(guru) { if (!guru.admin) throw ralat_('Akaun ini bukan admin.'); }
+function senaraiTeks_(v) { return (Array.isArray(v) ? v : []).slice(0, 12).map(function (s) { return String(s).slice(0, 400); }); }
+function ibuBapa_(guru) {
+  adminSahaja_(guru);
+  return { jadual: JADUAL_IB, kategori: KAT_IB, tempat: TEMPAT_IB, jenis: JENIS_IB, senarai: bacaIbuBapa_(tabIbuBapa_()).map(function (r) {
+    var s = r.ai.suggestion || {}, a = r.ai.analysis || {}, o = { andaian: r.ai.suggestion ? { peringkat: senaraiPadan_(Object.keys(JADUAL_IB), s.level), jenis: senaraiPadan_(JENIS_IB, s.participationType), pencapaian: senaraiPadan_(TEMPAT_IB, s.achievement), dikira: s.participationCounted !== false, ringkasan: String(a.summary || '').slice(0, 1000), sebab: senaraiTeks_(s.reasons), amaran: senaraiTeks_(s.warnings) } : null };
+    ['id', 'status', 'masa', 'kategori', 'nama', 'kelas', 'program', 'tarikh', 'penganjur', 'peringkat', 'pencapaian', 'jenis', 'skor', 'skorPenglibatan', 'penghantar', 'keterangan', 'catatan', 'penyemak', 'masaSemak', 'dokumen'].forEach(function (m) { o[m] = r[m]; });
+    return o;
+  }) };
+}
+/** Fail datang dari luar. Jenisnya ditentukan oleh bait sebenar, bukan oleh maklumat yang dihantar. */
+function failSelamat_(id) {
+  var bait = DriveApp.getFileById(id).getBlob().getBytes(), h = bait.slice(0, 12).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  var mime = h.indexOf('25504446') === 0 ? 'application/pdf' : h.indexOf('89504e47') === 0 ? 'image/png' : h.indexOf('ffd8ff') === 0 ? 'image/jpeg' : /^52494646.{8}57454250/.test(h) ? 'image/webp' : '';
+  if (!mime) throw ralat_('Fail ini tidak dapat dipaparkan di sini. Buka melalui Google Drive.');
+  return { mime: mime, data: Utilities.base64Encode(bait) };
+}
+function dokumenIbuBapa_(guru, d) {
+  adminSahaja_(guru);
+  if (!d.id || !bacaIbuBapa_(tabIbuBapa_()).some(function (r) { return r.dokumen.some(function (x) { return x.id === d.id; }); })) throw ralat_('Dokumen tidak dijumpai.');
+  return failSelamat_(d.id);
+}
+function putusIbuBapa_(guru, d) {
+  adminSahaja_(guru);
+  var catatan = teks_(d.catatan, 300), ada = function (senarai, x) { return senarai.indexOf(x) >= 0; }, tulis;
+  if (typeof d.lulus !== 'boolean') throw ralat_('Keputusan tidak sah.');
+  if (!d.lulus) { if (!catatan) throw ralat_('Isi sebab ditolak untuk ibu bapa.'); tulis = {}; }
+  else {
+    if (!ada(KAT_IB, d.kategori)) throw ralat_('Pilih kategori dahulu.');
+    if (!ada(Object.keys(JADUAL_IB), d.peringkat) || !ada(JENIS_IB, d.jenis) || !ada(TEMPAT_IB, d.pencapaian) || typeof d.dikira !== 'boolean') throw ralat_('Lengkapkan peringkat, penglibatan dan pencapaian.');
+    var j = JADUAL_IB[d.peringkat], c = j.c[TEMPAT_IB.indexOf(d.pencapaian)] || 0;
+    tulis = { 'KATEGORI': d.kategori.toUpperCase(), 'PERINGKAT PENGLIBATAN': d.peringkat.toUpperCase(), 'PERINGKAT PENCAPAIAN': d.peringkat.toUpperCase(), 'JAWATAN / PENGLIBATAN': d.jenis, 'PENCAPAIAN': d.pencapaian.toUpperCase(), 'MARKAH PENGLIBATAN DILULUSKAN': d.dikira ? j.p[JENIS_IB.indexOf(d.jenis)] : 0, 'MARKAH DILULUSKAN': c };
+  }
+  tulis['CATATAN PENYELARAS'] = catatan; tulis['DISEMAK OLEH'] = teks_(guru.nama); tulis['TARIKH SEMAK'] = new Date();
+  tulis['STATUS SEMAKAN'] = d.lulus ? 'LULUS' : 'DITOLAK'; // terakhir: status hanya berubah selepas yang lain siap
+  return berkunci_(function () {
+    var sh = tabIbuBapa_(), r = bacaIbuBapa_(sh).filter(function (x) { return x.id === d.id; }), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(kemas_);
+    if (r.length !== 1 || r[0].status !== 'MENUNGGU') throw ralat_('Hantaran ini sudah diputuskan. Muat semula senarai.', 'BERUBAH');
+    var tiada = Object.keys(tulis).filter(function (t) { return h.indexOf(t) < 0; });
+    if (tiada.length) throw ralat_('Lajur "' + tiada[0] + '" tiada dalam tab PENCAPAIAN.');
+    Object.keys(tulis).forEach(function (t) { sh.getRange(r[0].baris, h.indexOf(t) + 1).setValue(tulis[t]); });
+    return { markah: d.lulus ? [tulis['MARKAH PENGLIBATAN DILULUSKAN'], tulis['MARKAH DILULUSKAN']] : null };
+  });
 }
 
 /* ---------- Telegram: kelulusan dari telefon ---------- */

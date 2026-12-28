@@ -17,6 +17,7 @@ class Sheet{constructor(n,d){this.n=n;this.d=d;this.mc=30;this.mr=100}
  getMaxRows(){return this.mr} insertRowsAfter(a,n){this.mr+=n} setFrozenRows(){} deleteRow(r){this.d.splice(r-1,1)} getMaxColumns(){return this.mc} insertColumnsAfter(a,n){this.mc+=n}
  getRange(r,c,n=1,m=1){if(r+n-1>this.mr||c+m-1>this.mc)throw Error('luar julat');return new Range(this,r,c,n,m)} getDataRange(){return new Range(this,1,1,this.getLastRow()||1,this.getLastColumn())}}
 class SS{constructor(id,s){this.id=id;this.s=s} getId(){return this.id} getSheets(){return this.s} getSheetByName(n){return this.s.find(x=>x.n===n)||null} insertSheet(n){const s=new Sheet(n,[]);this.s.push(s);return s} getSpreadsheetTimeZone(){return 'Asia/Kuala_Lumpur'}}
+Sheet.prototype.getParent=()=>({getSpreadsheetTimeZone:()=>'Asia/Kuala_Lumpur'});
 module.exports=function(fail,props,opt={}){
  const picu=[],cache=new Map(),buku=new Map(Object.entries(fail).map(([id,t])=>[id,new SS(id,Object.entries(t).map(([n,d])=>new Sheet(n,structuredClone(d))))]));let seq=0;const drive=new Map();
  const G={console:{log:x=>G.log.push(String(x)),error:x=>G.ralat.push(String(x))},ralat:[],log:[],Date:opt.Date||Date,JSON,Math,Number,String,Object,Array,RegExp,Error,encodeURIComponent,

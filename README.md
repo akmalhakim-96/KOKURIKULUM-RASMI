@@ -25,3 +25,9 @@ Notifikasi guna Web Push: berbunyi walaupun web ditutup, selepas guru membenarka
 
 Kunci `VAPID_PRIVATE` dan `VAPID_PUBLIC` kekal dalam Script properties sahaja. Jika ditukar, semua guru perlu memasang semula.
 Tab dalam DATABASE: EMEL (rekod penghantaran) dan LANGGANAN (telefon guru). Ujian: `node ujian/peringatan.cjs`
+
+## Sijil ibu bapa
+
+Ibu bapa menghantar sijil di `kokurikulumpajsk.sekolahtinta.my` (repo berasingan, Apps Script berasingan). Admin menyemaknya di sini:
+Rekod PAJSK > Sijil Ibu Bapa. Data dan keputusan kekal dalam tab PENCAPAIAN, sheet PANGKALAN DATA KOKURIKULUM 2027 (`IBUBAPA_ID` dalam Kod.gs).
+Ujian: `node ujian/ibubapa.cjs`

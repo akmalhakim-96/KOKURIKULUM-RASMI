@@ -2,29 +2,30 @@ import {useState,useEffect,useRef} from 'react';
 import {Award,Download,Upload,FileText,X,Trash2,RefreshCw,Send,Check,ChevronDown} from 'lucide-react';
 import {api} from './api.js';
 import {card,papar,Kosong,Ralat} from './bantu.jsx';
+import IbuBapa from './ibubapa.jsx';
 import {EKSTRA,lajur,binaTemplat,bacaTemplat,simpanFail,sediaDokumen} from './templat.js';
 
 const KAT=['Unit Beruniform','Sukan & Permainan','Kelab & Persatuan',EKSTRA],KUMP_EKSTRA=['Pengawas & PSS','Jawatan Lain','Program NILAM'];
 const PIL={ok:['Sedia','bg-emerald-50 text-emerald-700'],semak:['Admin semak','bg-amber-50 text-amber-800'],salah:['Betulkan','bg-rose-50 text-rose-700'],MENUNGGU:['Menunggu','bg-amber-50 text-amber-800'],LULUS:['Lulus','bg-emerald-50 text-emerald-700'],DITOLAK:['Ditolak','bg-rose-50 text-rose-700']};
 const SEBAB=['Sijil tidak jelas atau tidak lengkap.','Surat BSKK tiada atau tidak sepadan dengan program.','Maklumat murid, peringkat atau pencapaian tidak tepat.','Tidak menepati syarat PAJSK.'];
-const Pil=({s})=> <span className={'shrink-0 h-fit text-[10px] font-black px-2.5 py-1 rounded-full '+PIL[s][1]}>{PIL[s][0]}</span>;
-const inp='mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white';
-const Label=({t,children})=> <label className="block text-xs font-bold text-slate-600">{t}{children}</label>;
+export const Pil=({s})=> <span className={'shrink-0 h-fit text-[10px] font-black px-2.5 py-1 rounded-full '+PIL[s][1]}>{PIL[s][0]}</span>;
+export const inp='mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white';
+export const Label=({t,children})=> <label className="block text-xs font-bold text-slate-600">{t}{children}</label>;
 const Kepala=({n,t,s})=> <div><h3 className="text-sm font-black text-slate-900">{n&&n+'. '}{t}</h3>{s&&<p className="text-[11px] text-slate-500 mt-0.5">{s}</p>}</div>;
 const butir=r=>r.kategori===EKSTRA&&r.kumpulan!=='Program NILAM'||r.jawatan?r.jawatan:[r.pencapaian,r.peringkat].filter(Boolean).join(' · ');
 const Putar=()=> <RefreshCw className="w-4 h-4 animate-spin"/>;
 
 /* ---------- lihat dokumen ---------- */
-function Dokumen({d,murid}){const [sibuk,setSibuk]=useState(false),[buka,setBuka]=useState(null),[err,setErr]=useState('');
+function Dokumen({d,murid,aksi='dokumen'}){const [sibuk,setSibuk]=useState(false),[buka,setBuka]=useState(null),[err,setErr]=useState('');
  const tutup=()=>{URL.revokeObjectURL(buka.url);setBuka(null)};
  useEffect(()=>{if(!buka)return;const f=e=>e.key==='Escape'&&tutup();addEventListener('keydown',f);return()=>removeEventListener('keydown',f)},[buka]);
- const lihat=async()=>{setSibuk(true);setErr('');try{const x=await api('dokumen',{id:d.id}),b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0));setBuka({url:URL.createObjectURL(new Blob([b],{type:x.mime})),pdf:x.mime==='application/pdf'})}catch(e){setErr(e.message)}finally{setSibuk(false)}};
+ const lihat=async()=>{setSibuk(true);setErr('');try{const x=await api(aksi,{id:d.id}),b=Uint8Array.from(atob(x.data),c=>c.charCodeAt(0));setBuka({url:URL.createObjectURL(new Blob([b],{type:x.mime})),pdf:x.mime==='application/pdf'})}catch(e){setErr(e.message)}finally{setSibuk(false)}};
  return <><button type="button" onClick={lihat} disabled={sibuk} title={d.nama} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 cursor-pointer">{sibuk?<Putar/>:<FileText className="w-4 h-4 text-blue-600"/>}{d.jenis}<span className="text-blue-600">Lihat</span></button>
  {err&&<span className="text-[11px] font-bold text-rose-700 self-center">{err}</span>}
  {buka&&<div role="dialog" aria-modal="true" aria-label={d.jenis} className="fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-3 md:p-8" onClick={tutup}><div className="pop bg-white rounded-3xl p-4 w-full max-w-3xl max-h-full flex flex-col gap-3" onClick={e=>e.stopPropagation()}>
   <div className="flex items-center gap-3"><b className="text-sm mr-auto truncate">{[murid,d.jenis,d.nama].filter(Boolean).join(' · ')}</b><a href={buka.url} download={d.nama} className="text-xs font-black text-blue-600">Muat turun</a><button type="button" autoFocus aria-label="Tutup" onClick={tutup} className="p-1 cursor-pointer"><X className="w-5 h-5"/></button></div>
   {buka.pdf?<iframe src={buka.url} title={d.nama} className="w-full h-[70vh] rounded-2xl border border-slate-200"/>:<div className="overflow-auto"><img src={buka.url} alt={d.nama} className="mx-auto rounded-2xl"/></div>}</div></div>}</>}
-const Dok=({v,murid})=>v.length>0&&<div className="flex flex-wrap gap-2">{v.map(d=><Dokumen key={d.id} {...{d,murid}}/>)}</div>;
+export const Dok=({v,murid,aksi})=>v.length>0&&<div className="flex flex-wrap gap-2">{v.map(d=><Dokumen key={d.id} {...{d,murid,aksi}}/>)}</div>;
 
 /* ---------- masukkan rekod ---------- */
 const Fail=({x,buang})=> <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-700"><FileText className="w-3.5 h-3.5 shrink-0 text-blue-600"/><span className="truncate mr-auto">{x.no?x.jenis+': ':''}{x.nama}</span><button type="button" aria-label={'Buang '+x.nama} onClick={()=>buang(x)} className="p-1 text-rose-700 cursor-pointer"><Trash2 className="w-3.5 h-3.5"/></button></div>;
@@ -113,12 +114,13 @@ function Hantaran({b,admin,muat}){const a=b[0],tunggu=b.filter(r=>r.status==='ME
    {putus&&<div className="flex flex-wrap gap-2"><button type="button" disabled={!dipilih.length||!!kurang||sibuk} onClick={hantar} className="px-4 py-2.5 rounded-2xl bg-blue-600 disabled:opacity-40 text-white text-xs font-black inline-flex items-center gap-2 cursor-pointer">{sibuk?<Putar/>:<Check className="w-4 h-4"/>}Simpan {dipilih.length} keputusan</button>{kurang&&<span className="self-center text-[11px] font-bold text-slate-500">{pil[kurang.no].lulus?'Pilih markah':'Pilih sebab'} untuk {kurang.nama}.</span>}</div>}</>}
  </div>}
 function Status({rekod,admin,muat}){const [s,setS]=useState(''),ikut=new Map();
- rekod.filter(r=>admin||r.saya).forEach(r=>{ikut.has(r.id)||ikut.set(r.id,[]);ikut.get(r.id).push(r)});
+ rekod.filter(r=>!r.ibuBapa&&(admin||r.saya)).forEach(r=>{ikut.has(r.id)||ikut.set(r.id,[]);ikut.get(r.id).push(r)});
  const semua=[...ikut.values()].reverse().sort((a,b)=>b.some(r=>r.status==='MENUNGGU')-a.some(r=>r.status==='MENUNGGU')),v=semua.filter(b=>!s||b.some(r=>r.status===s));
  return <div className="space-y-3"><div className="flex gap-2 overflow-x-auto">{['','MENUNGGU','LULUS','DITOLAK'].map(x=><button key={x} onClick={()=>setS(x)} aria-pressed={s===x} className={'shrink-0 px-3.5 py-2 rounded-2xl text-xs font-black cursor-pointer '+(s===x?'bg-slate-900 text-white':'bg-white border border-slate-200 text-slate-600')}>{x?PIL[x][0]:'Semua'}</button>)}</div>
   {v.length?v.map(b=><Hantaran key={b[0].id} {...{b,admin,muat}}/>):<Kosong>Tiada hantaran{s?' '+PIL[s][0].toLowerCase():''}.</Kosong>}</div>}
 
 /* ---------- rekod murid ---------- */
+const UMUM='Umum/Munasabah'; // kategori sijil ibu bapa sahaja
 const kunci=(n,k)=>(n+'|'+k).toUpperCase().replace(/[^A-Z0-9|]/g,'');
 function RekodMurid({d,rekod}){const [g,setG]=useState(0),[m,setM]=useState(''),kum=d.kumpulan[g],murid=kum?.murid.find(x=>String(x.baris)===m)||kum?.murid[0];
  if(!kum)return <Kosong>Tiada kumpulan untuk akaun ini.</Kosong>;
@@ -127,15 +129,15 @@ function RekodMurid({d,rekod}){const [g,setG]=useState(0),[m,setM]=useState(''),
  return <div className="space-y-4"><div className={card+' p-4 md:p-5 grid md:grid-cols-2 gap-3'}><Label t="Kumpulan"><select value={g} onChange={e=>{setG(+e.target.value);setM('')}} className={inp}>{d.kumpulan.map((k,i)=><option key={k.kategori+k.nama} value={i}>{k.nama}</option>)}</select></Label>
    <Label t="Murid"><select value={murid?.baris||''} onChange={e=>setM(e.target.value)} disabled={!murid} className={inp}>{kum.murid.length?kum.murid.map(x=><option key={x.baris} value={x.baris}>{x.nama} · {x.kelas}</option>):<option value="">Belum ada nama dalam Google Sheet</option>}</select></Label></div>
   {murid&&<><section className={card+' p-4 md:p-5'}><Kepala t="Kehadiran"/>{hadir.map(({k,n})=><div key={k.kategori+k.nama} className="flex justify-between py-1.5 text-xs border-b border-slate-100 last:border-0"><span className="text-slate-500">{k.nama}</span><b>{n} / 12 hadir</b></div>)}</section>
-   {KAT.map(k=>{const v=sah.filter(r=>r.kategori===k);return <section key={k} className={card+' p-4 md:p-5 space-y-3'}><Kepala t={k}/>{v.length?v.map(r=><div key={r.id+r.no} className="rounded-2xl border border-slate-200 p-3 space-y-2"><div className="flex gap-2"><div className="flex-1"><b className="text-sm">{k===EKSTRA&&r.jawatan||r.program}</b><div className="text-[11px] text-slate-500">{[r.kumpulan!==r.program&&r.kumpulan,!(k===EKSTRA&&r.jawatan)&&butir(r),r.tarikh&&papar(r.tarikh),r.tempat,r.penganjur].filter(Boolean).join(' · ')}</div><div className="text-[11px] text-slate-400">Dimasukkan oleh {r.guru}, disahkan {r.penyemak}</div></div><Pil s="LULUS"/></div><Dok v={r.dokumen}/></div>):<p className="text-xs text-slate-400">Belum ada rekod yang diluluskan.</p>}</section>})}</>}
+   {[...KAT,...(sah.some(r=>r.kategori===UMUM)?[UMUM]:[])].map(k=>{const v=sah.filter(r=>r.kategori===k);return <section key={k} className={card+' p-4 md:p-5 space-y-3'}><Kepala t={k}/>{v.length?v.map(r=><div key={r.id+r.no} className="rounded-2xl border border-slate-200 p-3 space-y-2"><div className="flex gap-2"><div className="flex-1"><b className="text-sm">{k===EKSTRA&&r.jawatan||r.program}</b><div className="text-[11px] text-slate-500">{[r.kumpulan!==r.program&&r.kumpulan,!(k===EKSTRA&&r.jawatan)&&butir(r),r.tarikh&&papar(r.tarikh),r.tempat,r.penganjur].filter(Boolean).join(' · ')}</div><div className="text-[11px] text-slate-400">{r.ibuBapa?'Dihantar oleh ibu bapa':'Dimasukkan oleh '+r.guru}, disahkan {r.penyemak}</div></div><Pil s="LULUS"/></div><Dok v={r.dokumen}/></div>):<p className="text-xs text-slate-400">Belum ada rekod yang diluluskan.</p>}</section>})}</>}
  </div>}
 
-export default function Rekod({d}){const admin=d.guru.admin,[tab,setTab]=useState('masuk'),[rekod,setRekod]=useState(null),[err,setErr]=useState(''),[msg,setMsg]=useState('');
+export default function Rekod({d}){const admin=d.guru.admin,[tab,setTab]=useState('masuk'),[rekod,setRekod]=useState(null),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[ib,setIb]=useState(0);
  const muat=async()=>{setErr('');try{setRekod(await api('rekod'))}catch(e){setErr(e.message);throw e}};
- useEffect(()=>{muat().catch(()=>{})},[]);
+ useEffect(()=>{muat().catch(()=>{});if(admin)api('ibuBapa').then(x=>setIb(x.senarai.filter(r=>r.status==='MENUNGGU').length)).catch(()=>{})},[]);
  const tunggu=admin&&rekod?new Set(rekod.filter(r=>r.status==='MENUNGGU').map(r=>r.id)).size:0;
  return <div className="space-y-4"><div className={card+' p-4 md:p-5 flex items-center gap-3'}><Award className="w-5 h-5 text-indigo-600 shrink-0"/><div><h2 className="text-lg font-black text-slate-900 leading-tight">Rekod PAJSK</h2><p className="text-xs text-slate-500">Pencapaian, jawatan dan NILAM. Rekod dikira selepas admin luluskan.</p></div></div>
-  <div className="flex gap-2 overflow-x-auto pb-1">{[['masuk','Masukkan Rekod'],['status',admin?'Kelulusan':'Status'],['murid','Rekod Murid']].map(([id,t])=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setMsg('')}} className={'shrink-0 px-4 py-2.5 rounded-2xl text-xs font-black cursor-pointer '+(tab===id?'bg-blue-600 text-white':'bg-white border border-slate-200 text-slate-600')}>{t}{id==='status'&&tunggu>0&&<span className="ml-2 px-1.5 py-0.5 rounded-full bg-[#FACC15] text-slate-950 text-[10px]">{tunggu}</span>}</button>)}</div>
+  <div className="flex gap-2 overflow-x-auto pb-1">{[['masuk','Masukkan Rekod'],['status',admin?'Kelulusan':'Status'],...(admin?[['ibubapa','Sijil Ibu Bapa']]:[]),['murid','Rekod Murid']].map(([id,t])=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setMsg('')}} className={'shrink-0 px-4 py-2.5 rounded-2xl text-xs font-black cursor-pointer '+(tab===id?'bg-blue-600 text-white':'bg-white border border-slate-200 text-slate-600')}>{t}{(id==='status'?tunggu:id==='ibubapa'?ib:0)>0&&<span className="ml-2 px-1.5 py-0.5 rounded-full bg-[#FACC15] text-slate-950 text-[10px]">{id==='status'?tunggu:ib}</span>}</button>)}</div>
   {msg&&<div role="status" className="pop rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold p-3">✓ {msg}</div>}
-  {tab==='masuk'?<MasukRekod d={d} siap={m=>{setTab('status');setMsg(m);muat().catch(()=>{})}}/>:err?<div className="space-y-2"><Ralat>{err}</Ralat><button onClick={()=>muat().catch(()=>{})} className="px-4 py-2 rounded-2xl bg-blue-600 text-white text-xs font-black cursor-pointer">Cuba lagi</button></div>:!rekod?<Kosong>Memuatkan rekod…</Kosong>:tab==='status'?<Status {...{rekod,admin,muat}}/>:<RekodMurid {...{d,rekod}}/>}
+  {tab==='masuk'?<MasukRekod d={d} siap={m=>{setTab('status');setMsg(m);muat().catch(()=>{})}}/>:tab==='ibubapa'?<IbuBapa setTunggu={setIb} segar={()=>muat().catch(()=>{})}/>:err?<div className="space-y-2"><Ralat>{err}</Ralat><button onClick={()=>muat().catch(()=>{})} className="px-4 py-2 rounded-2xl bg-blue-600 text-white text-xs font-black cursor-pointer">Cuba lagi</button></div>:!rekod?<Kosong>Memuatkan rekod…</Kosong>:tab==='status'?<Status {...{rekod,admin,muat}}/>:<RekodMurid {...{d,rekod}}/>}
  </div>}
