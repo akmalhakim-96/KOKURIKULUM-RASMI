@@ -488,7 +488,7 @@ function rekod_(guru) {
   return bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).filter(penapisRekod_(guru)).map(function (r) {
     var o = { ibuBapa: !!r.ibuBapa }; MEDAN.forEach(function (m) { o[m] = r[m]; });
     o.no = Number(r.no); o.saya = r.emel === guru.emel; delete o.emel;
-    if (!guru.admin) delete o.skor; else if (r.ibuBapa) o.skorPenglibatan = r.skorPenglibatan;
+    if (!guru.admin) delete o.skor; else { var mk = markahRekod_(r); if (mk) { o.skorPenglibatan = mk.penglibatan; o.skor = mk.pencapaian; } }
     return o;
   });
 }
@@ -547,21 +547,39 @@ function pasangRekod_(p) {
  * Tanpa d.kelas: senarai kelas. Dengan d.kelas: semua kehadiran dan rekod LULUS setiap murid kelas itu.
  * Sijil ibu bapa dipadan ikut ID murid kerana nama kelas dalam sheet ibu bapa ditulis berbeza.
  */
+/** "4 Motivator" = "Year 4 Motivator" = "4 MOTI". "Form 1 Scholar" = "1 Scholar". */
+function pecahKelas_(s) {
+  var m = kemas_(s).replace(/^(YEAR|TAHUN|FORM|TINGKATAN|TING)\.?\s*(?=\d)/, '').replace(/[^A-Z0-9]/g, '').match(/^(\d*)([A-Z]*)$/);
+  return m ? [m[1], m[2]] : [kunci_(s), ''];
+}
+function samaKelas_(a, b) {
+  if (!kunci_(a) || !kunci_(b)) return false;
+  var x = pecahKelas_(a), y = pecahKelas_(b);
+  if (x[0] !== y[0]) return false;
+  return x[1] === y[1] || Math.min(x[1].length, y[1].length) >= 3 && (x[1].indexOf(y[1]) === 0 || y[1].indexOf(x[1]) === 0);
+}
+/** Markah rekod program daripada guru: Jadual 7 (peserta) dan Jadual 11. null = peringkat atau pencapaian luar senarai. */
+function markahRekod_(r) {
+  if (r.kategori === EKSTRA) return null;
+  if (r.ibuBapa) return { penglibatan: r.skorPenglibatan || '0', pencapaian: r.skor || '0' };
+  var j = JADUAL_IB[r.peringkat === 'Daerah' ? 'Daerah / Zon' : r.peringkat], i = PENCAPAIAN.indexOf(r.pencapaian);
+  return j && i >= 0 ? { penglibatan: String(j.p[0]), pencapaian: String(i < 3 ? j.c[i] : 0) } : null;
+}
 function laporan_(guru, d) {
-  var hrt = guru.hrt.split(/[,;\n]/).map(kunci_).filter(Boolean);
+  var hrt = guru.hrt.split(/[,;\n]/).filter(kunci_);
   if (!guru.admin && !hrt.length) throw ralat_('Laporan hanya untuk HRT dan admin. Minta admin isi KELAS HRT anda dalam senarai guru.');
-  var boleh = function (kelas) { return !!kunci_(kelas) && (guru.admin || hrt.indexOf(kunci_(kelas)) >= 0); };
+  var boleh = function (kelas) { return !!kunci_(kelas) && (guru.admin || hrt.some(function (h) { return samaKelas_(h, kelas); })); };
   if (!d.kelas) {
-    var ada = {};
-    semuaMurid_().forEach(function (m) { if (boleh(m[1]) && !ada[kunci_(m[1])]) ada[kunci_(m[1])] = m[1]; });
-    return { kelas: Object.keys(ada).map(function (x) { return ada[x]; }).sort() };
+    var ada = [];
+    semuaMurid_().forEach(function (m) { if (boleh(m[1]) && !ada.some(function (x) { return samaKelas_(x, m[1]); })) ada.push(m[1]); });
+    return { kelas: ada.sort() };
   }
   if (!boleh(d.kelas)) throw ralat_('Anda tiada akses kepada kelas ini.');
   var ikut = {}, senarai = [], idKe = {};
   Object.keys(RASMI).forEach(function (kat) {
     tabKumpulan_(SpreadsheetApp.openById(RASMI[kat])).forEach(function (sh) {
       bacaMurid_(sh).murid.forEach(function (m) {
-        if (kunci_(m.kelas) !== kunci_(d.kelas)) return;
+        if (!samaKelas_(m.kelas, d.kelas)) return;
         var kk = kunciMurid_(m.nama, m.kelas), k = m.id ? 'ID ' + kemas_(m.id) : idKe[kk] && idKe[kk] !== 'DUA' ? idKe[kk] : kk, o = ikut[k];
         if (!o) { o = ikut[k] = { id: m.id, nama: m.nama, kelas: m.kelas, kehadiran: [], rekod: [] }; senarai.push(o); }
         idKe[kk] = idKe[kk] && idKe[kk] !== k ? 'DUA' : k; // dua murid nama dan kelas sama: jangan teka
@@ -574,11 +592,11 @@ function laporan_(guru, d) {
     var o = r.idMurid && ikut['ID ' + kemas_(r.idMurid)] || ikut[idKe[kunciMurid_(r.nama, r.kelas)]];
     if (!o) return;
     var x = { kategori: r.kategori, kumpulan: r.kumpulan, program: r.program, tarikh: r.tarikh, peringkat: r.peringkat, pencapaian: r.pencapaian, jawatan: r.jawatan, ibuBapa: !!r.ibuBapa };
-    if (guru.admin) { x.skor = r.skor; x.skorPenglibatan = r.skorPenglibatan || ''; }
+    var mk = markahRekod_(r); x.skor = mk ? mk.pencapaian : r.skor; x.skorPenglibatan = mk ? mk.penglibatan : '';
     o.rekod.push(x);
   });
   senarai.sort(function (a, b) { return a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0; });
-  return { kelas: d.kelas, tarikh: hariIni_(), oleh: guru.nama, markah: guru.admin, murid: senarai };
+  return { kelas: d.kelas, tarikh: hariIni_(), oleh: guru.nama, murid: senarai };
 }
 
 /* ---------- sijil daripada ibu bapa (kokurikulumpajsk.sekolahtinta.my) ---------- */

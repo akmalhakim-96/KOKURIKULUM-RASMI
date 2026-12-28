@@ -34,5 +34,5 @@ Ujian: `node ujian/ibubapa.cjs`
 
 ## Laporan PDF
 
-Rekod PAJSK > Laporan PDF. Admin nampak semua kelas dan markah. HRT nampak kelas sendiri tanpa markah: tambah lajur `KELAS HRT` dalam senarai guru
-(nama kelas sama seperti dalam sheet pendaftaran; koma jika lebih daripada satu). Ujian: `node ujian/laporan.cjs`
+Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam lajur `KELAS HRT` pada senarai guru
+(koma jika lebih daripada satu; "4 Motivator", "Year 4 Motivator" dan "4 MOTI" dikira sama). Ujian: `node ujian/laporan.cjs`

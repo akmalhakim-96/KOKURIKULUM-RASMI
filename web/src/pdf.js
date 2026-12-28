@@ -10,7 +10,7 @@ const tetapan=()=>{try{return JSON.parse(localStorage.getItem('pajsk-tetapan')||
 // Fon asas PDF hanya ada aksara Latin
 const t=s=>String(s??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');
 
-export async function binaLaporan({murid,kelas,tarikh,oleh,markah}){
+export async function binaLaporan({murid,tarikh,oleh}){
  const d=new jsPDF({unit:'mm',format:'a4'}),c=tetapan(),tepi=14,lebar=210-2*tepi,sekolah=c.nama||'Sekolah Tinta',tahun=c.tahun||'2027';
  const tajuk=(s,y)=>{d.setFont('helvetica','bold').setFontSize(12).setTextColor(...NAVY).text(s,tepi,y)};
  const jadual=o=>autoTable(d,{margin:{left:tepi,right:tepi,top:16,bottom:18},theme:'grid',styles:{font:'helvetica',fontSize:9,cellPadding:2,lineColor:GARIS,lineWidth:.2,textColor:NAVY,valign:'middle'},headStyles:{fillColor:BIRU,textColor:255,fontStyle:'bold'},...o});
@@ -27,10 +27,10 @@ export async function binaLaporan({murid,kelas,tarikh,oleh,markah}){
    didParseCell:h=>{if(h.section==='body'&&h.cell.raw==='X')h.cell.styles.textColor=[190,18,60];if(h.section==='head'&&h.column.index===0)h.cell.styles.halign='left'}});
   y=d.lastAutoTable.finalY;d.setFont('helvetica','normal').setFontSize(8).setTextColor(...KELABU).text('/ hadir     X tidak hadir     - belum ditanda     M = minggu perjumpaan',tepi,y+4.5);
   y+=14;tajuk('Rekod yang diluluskan',y);
-  const badan=KAT.flatMap(k=>{const v=m.rekod.filter(r=>r.kategori===k);return v.length?[[{content:t(k),colSpan:markah?5:4,styles:{fillColor:[239,246,255],fontStyle:'bold',textColor:BIRU}}],...v.map(r=>{const jawatan=k===EKSTRA&&r.jawatan;
+  const badan=KAT.flatMap(k=>{const v=m.rekod.filter(r=>r.kategori===k);return v.length?[[{content:t(k),colSpan:5,styles:{fillColor:[239,246,255],fontStyle:'bold',textColor:BIRU}}],...v.map(r=>{const jawatan=k===EKSTRA&&r.jawatan;
    const b=[t(jawatan||r.program)+(r.kumpulan&&r.kumpulan!==r.program?'\n'+t(r.kumpulan):''),t([r.pencapaian,r.peringkat].filter(Boolean).join(', ')||'-'),r.tarikh?papar(r.tarikh):'-',r.ibuBapa?'Ibu bapa':'Guru'];
-   if(markah)b.push(r.ibuBapa?'Penglibatan '+(r.skorPenglibatan||0)+'\nPencapaian '+(r.skor||0):r.skor||'-');return b})]:[]});
-  jadual({startY:y+3,head:[['Program atau jawatan','Pencapaian',  'Tarikh','Dihantar oleh',...(markah?['Markah']:[])]],body:badan.length?badan:[[{content:'Belum ada rekod yang diluluskan.',colSpan:markah?5:4,styles:{textColor:KELABU}}]],columnStyles:markah?{0:{cellWidth:62},4:{cellWidth:30}}:{0:{cellWidth:80}}});
+   b.push(r.skorPenglibatan!==''?'Penglibatan '+r.skorPenglibatan+'\nPencapaian '+r.skor:r.skor||'-');return b})]:[]});
+  jadual({startY:y+3,head:[['Program atau jawatan','Pencapaian',  'Tarikh','Dihantar oleh','Markah']],body:badan.length?badan:[[{content:'Belum ada rekod yang diluluskan.',colSpan:5,styles:{textColor:KELABU}}]],columnStyles:{0:{cellWidth:60},2:{cellWidth:25},4:{cellWidth:30}}});
  });
  const jum=d.getNumberOfPages();for(let i=1;i<=jum;i++){d.setPage(i).setDrawColor(...GARIS).line(tepi,284,210-tepi,284);d.setFont('helvetica','normal').setFontSize(8).setTextColor(...KELABU).text(t('Dijana oleh '+oleh+' pada '+papar(tarikh)),tepi,289);d.text('Muka '+i+' / '+jum,210-tepi,289,{align:'right'})}
  return d.output('blob');
