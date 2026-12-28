@@ -31,3 +31,8 @@ Tab dalam DATABASE: EMEL (rekod penghantaran) dan LANGGANAN (telefon guru). Ujia
 Ibu bapa menghantar sijil di `kokurikulumpajsk.sekolahtinta.my` (repo berasingan, Apps Script berasingan). Admin menyemaknya di sini:
 Rekod PAJSK > Sijil Ibu Bapa. Data dan keputusan kekal dalam tab PENCAPAIAN, sheet PANGKALAN DATA KOKURIKULUM 2027 (`IBUBAPA_ID` dalam Kod.gs).
 Ujian: `node ujian/ibubapa.cjs`
+
+## Laporan PDF
+
+Rekod PAJSK > Laporan PDF. Admin nampak semua kelas dan markah. HRT nampak kelas sendiri tanpa markah: tambah lajur `KELAS HRT` dalam senarai guru
+(nama kelas sama seperti dalam sheet pendaftaran; koma jika lebih daripada satu). Ujian: `node ujian/laporan.cjs`

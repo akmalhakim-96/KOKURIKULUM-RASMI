@@ -3,6 +3,7 @@ import {Award,Download,Upload,FileText,X,Trash2,RefreshCw,Send,Check,ChevronDown
 import {api} from './api.js';
 import {card,papar,Kosong,Ralat} from './bantu.jsx';
 import IbuBapa from './ibubapa.jsx';
+import Laporan from './laporan.jsx';
 import {EKSTRA,lajur,binaTemplat,bacaTemplat,simpanFail,sediaDokumen} from './templat.js';
 
 const KAT=['Unit Beruniform','Sukan & Permainan','Kelab & Persatuan',EKSTRA],KUMP_EKSTRA=['Pengawas & PSS','Jawatan Lain','Program NILAM'];
@@ -124,7 +125,7 @@ const UMUM='Umum/Munasabah'; // kategori sijil ibu bapa sahaja
 const kunci=(n,k)=>(n+'|'+k).toUpperCase().replace(/[^A-Z0-9|]/g,'');
 function RekodMurid({d,rekod}){const [g,setG]=useState(0),[m,setM]=useState(''),kum=d.kumpulan[g],murid=kum?.murid.find(x=>String(x.baris)===m)||kum?.murid[0];
  if(!kum)return <Kosong>Tiada kumpulan untuk akaun ini.</Kosong>;
- const id=murid&&kunci(murid.nama,murid.kelas),sah=rekod.filter(r=>r.status==='LULUS'&&kunci(r.nama,r.kelas)===id);
+ const id=murid&&kunci(murid.nama,murid.kelas),idM=(murid?.id||'').toUpperCase(),sah=rekod.filter(r=>r.status==='LULUS'&&(kunci(r.nama,r.kelas)===id||r.ibuBapa&&idM&&r.idMurid.toUpperCase()===idM));
  const hadir=murid?d.kumpulan.flatMap(k=>k.murid.filter(x=>kunci(x.nama,x.kelas)===id).map(x=>({k,n:x.hadir.filter(Boolean).length}))):[];
  return <div className="space-y-4"><div className={card+' p-4 md:p-5 grid md:grid-cols-2 gap-3'}><Label t="Kumpulan"><select value={g} onChange={e=>{setG(+e.target.value);setM('')}} className={inp}>{d.kumpulan.map((k,i)=><option key={k.kategori+k.nama} value={i}>{k.nama}</option>)}</select></Label>
    <Label t="Murid"><select value={murid?.baris||''} onChange={e=>setM(e.target.value)} disabled={!murid} className={inp}>{kum.murid.length?kum.murid.map(x=><option key={x.baris} value={x.baris}>{x.nama} · {x.kelas}</option>):<option value="">Belum ada nama dalam Google Sheet</option>}</select></Label></div>
@@ -137,7 +138,7 @@ export default function Rekod({d}){const admin=d.guru.admin,[tab,setTab]=useStat
  useEffect(()=>{muat().catch(()=>{});if(admin)api('ibuBapa').then(x=>setIb(x.senarai.filter(r=>r.status==='MENUNGGU').length)).catch(()=>{})},[]);
  const tunggu=admin&&rekod?new Set(rekod.filter(r=>r.status==='MENUNGGU').map(r=>r.id)).size:0;
  return <div className="space-y-4"><div className={card+' p-4 md:p-5 flex items-center gap-3'}><Award className="w-5 h-5 text-indigo-600 shrink-0"/><div><h2 className="text-lg font-black text-slate-900 leading-tight">Rekod PAJSK</h2><p className="text-xs text-slate-500">Pencapaian, jawatan dan NILAM. Rekod dikira selepas admin luluskan.</p></div></div>
-  <div className="flex gap-2 overflow-x-auto pb-1">{[['masuk','Masukkan Rekod'],['status',admin?'Kelulusan':'Status'],...(admin?[['ibubapa','Sijil Ibu Bapa']]:[]),['murid','Rekod Murid']].map(([id,t])=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setMsg('')}} className={'shrink-0 px-4 py-2.5 rounded-2xl text-xs font-black cursor-pointer '+(tab===id?'bg-blue-600 text-white':'bg-white border border-slate-200 text-slate-600')}>{t}{(id==='status'?tunggu:id==='ibubapa'?ib:0)>0&&<span className="ml-2 px-1.5 py-0.5 rounded-full bg-[#FACC15] text-slate-950 text-[10px]">{id==='status'?tunggu:ib}</span>}</button>)}</div>
+  <div className="flex gap-2 overflow-x-auto pb-1">{[['masuk','Masukkan Rekod'],['status',admin?'Kelulusan':'Status'],...(admin?[['ibubapa','Sijil Ibu Bapa']]:[]),['murid','Rekod Murid'],...(admin||d.guru.hrt?[['laporan','Laporan PDF']]:[])].map(([id,t])=><button key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setMsg('')}} className={'shrink-0 px-4 py-2.5 rounded-2xl text-xs font-black cursor-pointer '+(tab===id?'bg-blue-600 text-white':'bg-white border border-slate-200 text-slate-600')}>{t}{(id==='status'?tunggu:id==='ibubapa'?ib:0)>0&&<span className="ml-2 px-1.5 py-0.5 rounded-full bg-[#FACC15] text-slate-950 text-[10px]">{id==='status'?tunggu:ib}</span>}</button>)}</div>
   {msg&&<div role="status" className="pop rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold p-3">✓ {msg}</div>}
-  {tab==='masuk'?<MasukRekod d={d} siap={m=>{setTab('status');setMsg(m);muat().catch(()=>{})}}/>:tab==='ibubapa'?<IbuBapa setTunggu={setIb} segar={()=>muat().catch(()=>{})}/>:err?<div className="space-y-2"><Ralat>{err}</Ralat><button onClick={()=>muat().catch(()=>{})} className="px-4 py-2 rounded-2xl bg-blue-600 text-white text-xs font-black cursor-pointer">Cuba lagi</button></div>:!rekod?<Kosong>Memuatkan rekod…</Kosong>:tab==='status'?<Status {...{rekod,admin,muat}}/>:<RekodMurid {...{d,rekod}}/>}
+  {tab==='masuk'?<MasukRekod d={d} siap={m=>{setTab('status');setMsg(m);muat().catch(()=>{})}}/>:tab==='laporan'?<Laporan/>:tab==='ibubapa'?<IbuBapa setTunggu={setIb} segar={()=>muat().catch(()=>{})}/>:err?<div className="space-y-2"><Ralat>{err}</Ralat><button onClick={()=>muat().catch(()=>{})} className="px-4 py-2 rounded-2xl bg-blue-600 text-white text-xs font-black cursor-pointer">Cuba lagi</button></div>:!rekod?<Kosong>Memuatkan rekod…</Kosong>:tab==='status'?<Status {...{rekod,admin,muat}}/>:<RekodMurid {...{d,rekod}}/>}
  </div>}

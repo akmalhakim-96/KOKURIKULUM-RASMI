@@ -40,7 +40,7 @@ function doPost(e) {
     if (b.aksi === 'maklumIbuBapa') return jawab_({ ok: true, data: maklumIbuBapa_(d.id) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
-    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_ };
+    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, b.aksi)) throw ralat_('Permintaan tidak dikenali.');
     return jawab_({ ok: true, data: aksi[b.aksi](guru, d, b.sesi) });
   } catch (x) {
@@ -77,12 +77,12 @@ function senaraiGuru_() {
   var v = SpreadsheetApp.openById(GURU_ID).getSheets()[0].getDataRange().getDisplayValues();
   var h = v[0].map(kemas_);
   // Hanya lajur yang diperlukan. Telefon dan kad pengenalan tidak dibaca keluar.
-  var i = { id: h.indexOf('ID GURU'), nama: h.indexOf('NAMA GURU'), emel: h.indexOf('EMEL') };
+  var i = { id: h.indexOf('ID GURU'), nama: h.indexOf('NAMA GURU'), emel: h.indexOf('EMEL'), hrt: h.indexOf('KELAS HRT') };
   if (i.id < 0 || i.nama < 0 || i.emel < 0) throw ralat_('Senarai guru tiada lajur ID GURU, NAMA GURU atau EMEL.');
   return v.slice(1).filter(function (r) { return r[i.emel].trim(); }).map(function (r) {
     var unit = {};
     Object.keys(LAJUR_GURU).forEach(function (k) { var c = h.indexOf(LAJUR_GURU[k]); unit[k] = c < 0 ? '' : r[c].trim(); });
-    return { id: r[i.id].trim(), nama: r[i.nama].trim(), emel: r[i.emel].trim().toLowerCase(), unit: unit };
+    return { id: r[i.id].trim(), nama: r[i.nama].trim(), emel: r[i.emel].trim().toLowerCase(), unit: unit, hrt: i.hrt < 0 ? '' : r[i.hrt].trim() };
   });
 }
 function adakahAdmin_(emel) {
@@ -207,7 +207,7 @@ function mula_(guru) {
       kumpulan.push({ kategori: kat, nama: sh.getName(), jadual: jadual_(takwim, kat, sh.getName()), murid: bacaMurid_(sh).murid });
     });
   });
-  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin }, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
+  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, hrt: guru.hrt }, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
 }
 function sasaran_(guru, d) {
   var ss = SpreadsheetApp.openById(idSheet_(d.kategori)), minggu = Number(d.minggu);
@@ -481,8 +481,8 @@ function penapisRekod_(guru) {
   var tab = {}, murid = {}, semua = semuaMurid_();
   semua.forEach(function (m) { (tab[m[3]] = tab[m[3]] || {})[m[4]] = true; });
   Object.keys(tab).forEach(function (k) { tab[k] = kumpulanGuru_(guru, k, Object.keys(tab[k])); });
-  semua.forEach(function (m) { if (tab[m[3]].indexOf(m[4]) >= 0) murid[kunciMurid_(m[0], m[1])] = true; });
-  return function (r) { return r.emel === guru.emel || r.status === 'LULUS' && !!murid[kunciMurid_(r.nama, r.kelas)]; };
+  semua.forEach(function (m) { if (tab[m[3]].indexOf(m[4]) >= 0) { murid[kunciMurid_(m[0], m[1])] = true; if (m[2]) murid['ID ' + kemas_(m[2])] = true; } });
+  return function (r) { return r.emel === guru.emel || r.status === 'LULUS' && !!(murid[kunciMurid_(r.nama, r.kelas)] || r.ibuBapa && r.idMurid && murid['ID ' + kemas_(r.idMurid)]); };
 }
 function rekod_(guru) {
   return bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).filter(penapisRekod_(guru)).map(function (r) {
@@ -539,6 +539,46 @@ function pasangRekod_(p) {
     if (n !== 'REKOD') sh.getRange(2, 1).setFormula('=IFERROR(FILTER(REKOD!A2:' + huruf_(LAJUR_REKOD.length - 1) + ',REKOD!C2:C="' + n + '"),"")');
   });
   if (!p.getProperty('DOKUMEN')) p.setProperty('DOKUMEN', DriveApp.createFolder('PAJSK 2027 - DOKUMEN').getId());
+}
+
+/* ---------- laporan murid (PDF dijana dalam pelayar) ---------- */
+/**
+ * Admin: semua kelas. HRT: kelas dalam lajur KELAS HRT pada senarai guru sahaja.
+ * Tanpa d.kelas: senarai kelas. Dengan d.kelas: semua kehadiran dan rekod LULUS setiap murid kelas itu.
+ * Sijil ibu bapa dipadan ikut ID murid kerana nama kelas dalam sheet ibu bapa ditulis berbeza.
+ */
+function laporan_(guru, d) {
+  var hrt = guru.hrt.split(/[,;\n]/).map(kunci_).filter(Boolean);
+  if (!guru.admin && !hrt.length) throw ralat_('Laporan hanya untuk HRT dan admin. Minta admin isi KELAS HRT anda dalam senarai guru.');
+  var boleh = function (kelas) { return !!kunci_(kelas) && (guru.admin || hrt.indexOf(kunci_(kelas)) >= 0); };
+  if (!d.kelas) {
+    var ada = {};
+    semuaMurid_().forEach(function (m) { if (boleh(m[1]) && !ada[kunci_(m[1])]) ada[kunci_(m[1])] = m[1]; });
+    return { kelas: Object.keys(ada).map(function (x) { return ada[x]; }).sort() };
+  }
+  if (!boleh(d.kelas)) throw ralat_('Anda tiada akses kepada kelas ini.');
+  var ikut = {}, senarai = [], idKe = {};
+  Object.keys(RASMI).forEach(function (kat) {
+    tabKumpulan_(SpreadsheetApp.openById(RASMI[kat])).forEach(function (sh) {
+      bacaMurid_(sh).murid.forEach(function (m) {
+        if (kunci_(m.kelas) !== kunci_(d.kelas)) return;
+        var kk = kunciMurid_(m.nama, m.kelas), k = m.id ? 'ID ' + kemas_(m.id) : idKe[kk] && idKe[kk] !== 'DUA' ? idKe[kk] : kk, o = ikut[k];
+        if (!o) { o = ikut[k] = { id: m.id, nama: m.nama, kelas: m.kelas, kehadiran: [], rekod: [] }; senarai.push(o); }
+        idKe[kk] = idKe[kk] && idKe[kk] !== k ? 'DUA' : k; // dua murid nama dan kelas sama: jangan teka
+        o.kehadiran.push({ kategori: kat, kumpulan: sh.getName(), hadir: m.hadir });
+      });
+    });
+  });
+  bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).forEach(function (r) {
+    if (r.status !== 'LULUS') return;
+    var o = r.idMurid && ikut['ID ' + kemas_(r.idMurid)] || ikut[idKe[kunciMurid_(r.nama, r.kelas)]];
+    if (!o) return;
+    var x = { kategori: r.kategori, kumpulan: r.kumpulan, program: r.program, tarikh: r.tarikh, peringkat: r.peringkat, pencapaian: r.pencapaian, jawatan: r.jawatan, ibuBapa: !!r.ibuBapa };
+    if (guru.admin) { x.skor = r.skor; x.skorPenglibatan = r.skorPenglibatan || ''; }
+    o.rekod.push(x);
+  });
+  senarai.sort(function (a, b) { return a.nama < b.nama ? -1 : a.nama > b.nama ? 1 : 0; });
+  return { kelas: d.kelas, tarikh: hariIni_(), oleh: guru.nama, markah: guru.admin, murid: senarai };
 }
 
 /* ---------- sijil daripada ibu bapa (kokurikulumpajsk.sekolahtinta.my) ---------- */
