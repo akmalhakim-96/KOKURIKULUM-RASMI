@@ -37,6 +37,7 @@ function doPost(e) {
     var d = b.data || {};
     if (b.aksi === 'tetapan') return jawab_({ ok: true, data: bacaTetapan_() });
     if (b.aksi === 'notis') return jawab_({ ok: true, data: notis_(d.endpoint) });
+    if (b.aksi === 'maklumIbuBapa') return jawab_({ ok: true, data: maklumIbuBapa_(d.id) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
     var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_ };
@@ -487,7 +488,7 @@ function rekod_(guru) {
   return bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).filter(penapisRekod_(guru)).map(function (r) {
     var o = { ibuBapa: !!r.ibuBapa }; MEDAN.forEach(function (m) { o[m] = r[m]; });
     o.no = Number(r.no); o.saya = r.emel === guru.emel; delete o.emel;
-    if (!guru.admin) delete o.skor;
+    if (!guru.admin) delete o.skor; else if (r.ibuBapa) o.skorPenglibatan = r.skorPenglibatan;
     return o;
   });
 }
@@ -572,7 +573,7 @@ function bacaIbuBapa_(sh) {
     var status = kemas_(x('STATUS SEMAKAN'));
     hasil.push({ baris: i + 1, ibuBapa: true, id: x('ID BUKTI'), no: '1', status: status === 'LULUS' || status === 'DITOLAK' ? status : 'MENUNGGU', masa: tarikh('MASA HANTAR'), guru: 'Ibu bapa', emel: '', kategori: senaraiPadan_(KAT_IB, x('KATEGORI')), kumpulan: '', idMurid: x('ID MURID'), nama: x('NAMA MURID'), kelas: x('KELAS'), program: x('NAMA PROGRAM'), tarikh: tarikh('TARIKH ACARA'), tempat: '', penganjur: x('PENGANJUR'),
       peringkat: senaraiPadan_(Object.keys(JADUAL_IB), x('PERINGKAT PENGLIBATAN')), pencapaian: senaraiPadan_(TEMPAT_IB, x('PENCAPAIAN')), jawatan: '', skor: x('MARKAH DILULUSKAN'), nota: '', dokumen: dok, sebab: status === 'DITOLAK' ? x('CATATAN PENYELARAS') : '', penyemak: x('DISEMAK OLEH'), masaSemak: tarikh('TARIKH SEMAK'),
-      jenis: senaraiPadan_(JENIS_IB, x('JAWATAN / PENGLIBATAN')), skorPenglibatan: x('MARKAH PENGLIBATAN DILULUSKAN'), penghantar: x('DIHANTAR OLEH').replace(/^IBU BAPA:\s*/, ''), keterangan: x('KETERANGAN'), catatan: x('CATATAN PENYELARAS'), ai: ai });
+      jenis: senaraiPadan_(JENIS_IB, x('JAWATAN / PENGLIBATAN')), skorPenglibatan: x('MARKAH PENGLIBATAN DILULUSKAN'), penghantar: x('DIHANTAR OLEH').replace(/^IBU BAPA:\s*/, ''), keterangan: x('KETERANGAN'), catatan: x('CATATAN PENYELARAS'), emelIbuBapa: x('EMEL IBU BAPA'), emelDihantar: x('EMEL DIHANTAR'), ai: ai });
   }
   return hasil;
 }
@@ -587,7 +588,7 @@ function ibuBapa_(guru) {
   adminSahaja_(guru);
   return { jadual: JADUAL_IB, kategori: KAT_IB, tempat: TEMPAT_IB, jenis: JENIS_IB, senarai: bacaIbuBapa_(tabIbuBapa_()).map(function (r) {
     var s = r.ai.suggestion || {}, a = r.ai.analysis || {}, o = { andaian: r.ai.suggestion ? { peringkat: senaraiPadan_(Object.keys(JADUAL_IB), s.level), jenis: senaraiPadan_(JENIS_IB, s.participationType), pencapaian: senaraiPadan_(TEMPAT_IB, s.achievement), dikira: s.participationCounted !== false, ringkasan: String(a.summary || '').slice(0, 1000), sebab: senaraiTeks_(s.reasons), amaran: senaraiTeks_(s.warnings) } : null };
-    ['id', 'status', 'masa', 'kategori', 'nama', 'kelas', 'program', 'tarikh', 'penganjur', 'peringkat', 'pencapaian', 'jenis', 'skor', 'skorPenglibatan', 'penghantar', 'keterangan', 'catatan', 'penyemak', 'masaSemak', 'dokumen'].forEach(function (m) { o[m] = r[m]; });
+    ['id', 'status', 'masa', 'kategori', 'nama', 'kelas', 'program', 'tarikh', 'penganjur', 'peringkat', 'pencapaian', 'jenis', 'skor', 'skorPenglibatan', 'penghantar', 'keterangan', 'catatan', 'penyemak', 'masaSemak', 'dokumen', 'emelIbuBapa', 'emelDihantar'].forEach(function (m) { o[m] = r[m]; });
     return o;
   }) };
 }
@@ -616,14 +617,67 @@ function putusIbuBapa_(guru, d) {
   }
   tulis['CATATAN PENYELARAS'] = catatan; tulis['DISEMAK OLEH'] = teks_(guru.nama); tulis['TARIKH SEMAK'] = new Date();
   tulis['STATUS SEMAKAN'] = d.lulus ? 'LULUS' : 'DITOLAK'; // terakhir: status hanya berubah selepas yang lain siap
-  return berkunci_(function () {
+  var sasar = null, h = berkunci_(function () {
     var sh = tabIbuBapa_(), r = bacaIbuBapa_(sh).filter(function (x) { return x.id === d.id; }), h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(kemas_);
     if (r.length !== 1 || r[0].status !== 'MENUNGGU') throw ralat_('Hantaran ini sudah diputuskan. Muat semula senarai.', 'BERUBAH');
     var tiada = Object.keys(tulis).filter(function (t) { return h.indexOf(t) < 0; });
     if (tiada.length) throw ralat_('Lajur "' + tiada[0] + '" tiada dalam tab PENCAPAIAN.');
     Object.keys(tulis).forEach(function (t) { sh.getRange(r[0].baris, h.indexOf(t) + 1).setValue(tulis[t]); });
+    sasar = r[0];
     return { markah: d.lulus ? [tulis['MARKAH PENGLIBATAN DILULUSKAN'], tulis['MARKAH DILULUSKAN']] : null };
   });
+  // Keputusan sudah disimpan. Emel yang gagal tidak membatalkannya.
+  sasar.catatan = catatan; if (d.lulus) sasar.kategori = d.kategori;
+  h.emel = emelIbuBapa_(sasar, d.lulus ? 'LULUS' : 'DITOLAK');
+  return h;
+}
+
+/* Emel status kepada ibu bapa: diterima, diluluskan atau ditolak. */
+var WEB_IBUBAPA = 'https://kokurikulumpajsk.sekolahtinta.my/';
+function emelSah_(e) { return /^[^\s@<>",;:()]+@[^\s@<>",;:()]+\.[a-z]{2,}$/i.test(e) && e.length <= 120; }
+function isiEmelIbuBapa_(r, status) {
+  var s = {
+    MENUNGGU: { t: 'Sijil diterima, menunggu kelulusan', w: '#b45309', a: 'Terima kasih. Kami sudah menerima sijil anak anda. Penyelaras Kokurikulum akan menyemaknya, dan anda akan menerima emel apabila keputusan dibuat.' },
+    LULUS: { t: 'Sijil diluluskan', w: '#047857', a: 'Pencapaian anak anda telah diluluskan dan dimasukkan ke dalam rekod kokurikulum' + (r.kategori ? ' (' + r.kategori + ')' : '') + '.' },
+    DITOLAK: { t: 'Sijil tidak diluluskan', w: '#be123c', a: 'Pencapaian ini tidak dapat diluluskan. Sila baca sebab di bawah. Anda boleh membetulkannya dan menghantar semula melalui portal.' }
+  }[status];
+  var butir = [['Nama murid', r.nama], ['Kelas', r.kelas], ['Program', r.program], ['Tarikh', r.tarikh ? tarikhPenuh_(r.tarikh) : ''], ['Status', s.t], [status === 'DITOLAK' ? 'Sebab' : 'Catatan', status === 'MENUNGGU' ? '' : r.catatan], ['No. rujukan', r.id]].filter(function (b) { return b[1]; });
+  var kaki = 'Emel ini dihantar secara automatik oleh Sistem Kokurikulum Sekolah Tinta.';
+  return {
+    to: r.emelIbuBapa, name: 'Kokurikulum Sekolah Tinta', subject: s.t + ': ' + teks_(r.program, 100) + ' (' + r.id + ')',
+    body: ['Assalamualaikum dan salam sejahtera,', '', s.a, ''].concat(butir.map(function (b) { return b[0] + ': ' + b[1]; }), ['', 'Semak status: ' + WEB_IBUBAPA, '', kaki]).join('\n'),
+    htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#0f172a;max-width:560px"><p>Assalamualaikum dan salam sejahtera,</p><p style="font-size:18px;font-weight:bold;color:' + s.w + '">' + s.t + '</p><p>' + html_(s.a) + '</p><table style="border-collapse:collapse;width:100%">' + butir.map(function (b) { return '<tr><td style="padding:6px 12px 6px 0;color:#475569;vertical-align:top;white-space:nowrap">' + b[0] + '</td><td style="padding:6px 0;font-weight:bold">' + html_(b[1]) + '</td></tr>'; }).join('') + '</table><p><a href="' + WEB_IBUBAPA + '" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;padding:10px 18px;border-radius:10px">Semak status</a></p><p style="color:#64748b;font-size:12px">' + kaki + '</p></div>'
+  };
+}
+/** Pulangkan 'dihantar' | 'gagal' | 'tiada'. Lajur EMEL DIHANTAR menyimpan status terakhir yang dihantar. */
+function emelIbuBapa_(r, status) {
+  if (!emelSah_(r.emelIbuBapa)) return 'tiada';
+  var hasil = 'dihantar';
+  try { MailApp.sendEmail(isiEmelIbuBapa_(r, status)); } catch (x) { hasil = 'gagal'; console.error('Emel ibu bapa ' + r.id + ': ' + String(x && x.message || x)); }
+  try { tandaEmel_(r.id, (hasil === 'gagal' ? 'GAGAL ' : '') + status + ' ' + masa_()); } catch (x) { console.error(String(x && x.message || x)); }
+  return hasil;
+}
+function tandaEmel_(id, nilai) {
+  var sh = tabIbuBapa_(), r = bacaIbuBapa_(sh).filter(function (x) { return x.id === id; })[0], c = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(kemas_).indexOf('EMEL DIHANTAR');
+  if (r && c >= 0) sh.getRange(r.baris, c + 1).setValue(nilai);
+}
+/**
+ * Dipanggil oleh web ibu bapa selepas hantaran disimpan, tanpa log masuk. Selamat dipanggil semula:
+ * emel hanya pergi ke alamat dalam baris itu, sekali sahaja, dan jawapan tidak mendedahkan apa-apa.
+ */
+function maklumIbuBapa_(id) {
+  if (typeof id !== 'string' || !/^[\w-]{3,60}$/.test(id)) return true;
+  var r = berkunci_(function () {
+    var x = bacaIbuBapa_(tabIbuBapa_()).filter(function (y) { return y.id === id; })[0];
+    if (!x || x.status !== 'MENUNGGU' || x.emelDihantar) return null;
+    tandaEmel_(id, 'SEDANG DIHANTAR'); return x;
+  });
+  if (!r) return true;
+  if (emelIbuBapa_(r, 'MENUNGGU') === 'tiada') tandaEmel_(id, 'TIADA EMEL');
+  if (sifat_('TELEGRAM_TOKEN') && sifat_('TELEGRAM_CHAT')) try {
+    tg_('sendMessage', { chat_id: sifat_('TELEGRAM_CHAT'), text: '👪 Sijil baharu daripada ibu bapa\n' + r.nama + ' (' + r.kelas + ')\n' + r.program + '\n\nSemak di web: Rekod PAJSK › Sijil Ibu Bapa.', reply_markup: { inline_keyboard: [[{ text: '🌐 Buka web', url: WEB }]] } });
+  } catch (x) { console.error(String(x && x.message || x)); }
+  return true;
 }
 
 /* ---------- Telegram: kelulusan dari telefon ---------- */
