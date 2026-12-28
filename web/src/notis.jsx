@@ -4,6 +4,7 @@ import {api,API_URL} from './api.js';
 import {Ralat} from './bantu.jsx';
 
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ANDROID=/Android/.test(navigator.userAgent);
 const APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const KUNCI='pajsk-notis'; // emel guru yang memasang notifikasi pada peranti ini
 const milik=()=>{try{return localStorage.getItem(KUNCI)||''}catch{return ''}};
@@ -35,6 +36,12 @@ async function matikan(){const s=await semasa();if(s){await api('hentiLanggan',{
 const besar='w-full py-3 rounded-2xl text-sm font-black cursor-pointer disabled:opacity-50 ',biru=besar+'bg-blue-600 text-white',putih=besar+'border border-slate-300 text-slate-700';
 const Langkah=({children})=> <ol className="list-decimal pl-5 space-y-2 text-sm text-slate-700">{children}</ol>;
 
+const Bunyi=({buka})=> <details open={buka} className="rounded-2xl border border-slate-200 p-3"><summary className="text-sm font-black cursor-pointer">Mahu bunyi lebih kuat?</summary><div className="mt-3 space-y-2">
+ {IOS?<Langkah><li>Buka <b>Tetapan › Pemberitahuan › Koku Tinta</b> dan hidupkan <b>Bunyi</b>.</li><li>Matikan mod senyap, kemudian naikkan kelantangan dering.</li></Langkah>
+ :ANDROID?<Langkah><li>Buka <b>Tetapan › Apl › Chrome › Pemberitahuan</b>.</li><li>Tekan <b>{location.hostname}</b> dan pastikan ia tidak ditetapkan <b>Senyap</b>.</li><li>Tekan <b>Bunyi</b> dan pilih bunyi yang lebih panjang atau kuat.</li><li>Naikkan <b>kelantangan pemberitahuan</b> dalam Tetapan › Bunyi.</li></Langkah>
+ :<Langkah><li>Naikkan kelantangan komputer.</li><li>Pastikan bunyi pemberitahuan untuk pelayar ini hidup dalam tetapan komputer.</li></Langkah>}
+ <p className="text-xs text-slate-600">{IOS?'iPhone tidak membenarkan bunyi notifikasi web ditukar.':ANDROID?'Nama menu mungkin berbeza sedikit ikut jenama telefon. Laman lain tidak berubah.':'Pasang juga di telefon supaya tidak terlepas.'}</p></div></details>;
+
 export function Notis({kunci,emel,st,setSt,tutup}){
  const ref=useRef(),[sibuk,setSibuk]=useState(''),[err,setErr]=useState(''),[uji,setUji]=useState('');
  useEffect(()=>{const d=ref.current;d.showModal();return()=>d.close()},[]);
@@ -54,6 +61,7 @@ export function Notis({kunci,emel,st,setSt,tutup}){
   {st==='disekat'&&<p className="text-sm rounded-xl bg-amber-50 text-amber-900 p-3">Notifikasi disekat untuk web ini. Buka tetapan pelayar, pilih <b>Notifikasi</b>, benarkan web ini, kemudian muat semula halaman.</p>}
   {hidup&&<p className="text-sm text-slate-700">{uji==='tanya'?'Satu notifikasi ujian baru dihantar. Tunggu sehingga 10 saat. Adakah ia muncul dan berbunyi?':uji==='tidak'?'Cuba langkah ini, kemudian uji sekali lagi:':uji==='ya'?'Bagus, semuanya sudah sedia. Cikgu boleh tutup web ini.':'Peranti ini akan mengingatkan cikgu 2 hari sebelum aktiviti dan pada hari itu.'}</p>}
   {hidup&&uji==='tidak'&&<Langkah><li>Matikan mod senyap dan <b>Jangan Ganggu</b>, kemudian kuatkan bunyi notifikasi.</li><li>{IOS?<>Buka <b>Tetapan › Pemberitahuan › Koku Tinta</b>, hidupkan <b>Benarkan</b> dan <b>Bunyi</b>.</>:<>Buka tetapan <b>Notifikasi</b> peranti dan pastikan pelayar ini dibenarkan.</>}</li>{!IOS&&<li>Matikan <b>penjimat bateri</b> untuk pelayar ini.</li>}</Langkah>}
+  {hidup&&(!uji||uji==='ya')&&<Bunyi key={uji} buka={uji==='ya'}/>}
   {err&&<Ralat>{err}</Ralat>}
   <div className="space-y-2">
    {st==='mati'&&<button disabled={!!sibuk} onClick={buat('pasang',async()=>{await pasang(kunci,emel);setSt('hidup');await cuba()})} className={biru}>{sibuk?'Sedang memasang…':'Pasang notifikasi'}</button>}
