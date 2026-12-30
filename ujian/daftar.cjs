@@ -39,5 +39,15 @@ gagal(/tiada akses/,'simpanKoko',uk([N4,KP,'KELAB MEDIA']),'b');gagal(/sudah ada
 const di=(id)=>ok('kelasKoko',{kelas:'1 SCHOLAR'},'b').murid.find(m=>m.id===id).koko;assert.equal(di(N5)[KP],''); // tiada separuh simpan
 ok('simpanKoko',uk([N5,UB,'BSMM'],[N5,SP,'CATUR'],[N5,KP,'KELAB MEDIA']),'b');assert.deepEqual(di(N5),{[UB]:'BSMM',[SP]:'CATUR',[KP]:'KELAB MEDIA'});
 ok('simpanKoko',uk([N5,SP,'BADMINTON'],[N5,KP,'']),'b');assert.deepEqual(di(N5),{[UB]:'BSMM',[SP]:'BADMINTON',[KP]:''});assert(!tab('CATUR').some(x=>x[2]==='MURID LIMA'));assert.equal(tab('BADMINTON').filter(x=>x[2]==='MURID LIMA').length,1);
+// ---------- murid tambahan ----------
+const TM=(nama,o={},s='b')=>['tambahMurid',{nama,kelas:'1 SCHOLAR',...o},s];
+gagal(/tiada akses/,...TM('BUDAK BARU BIN ALI',{kelas:'4 MOTI'}));G.cache.set('sesi:c','c@x');G.buku.get(L).s[0].d.push(['9','CIKGU C','c@x','BSMM','','','']);gagal(/hanya untuk HRT/,...TM('BUDAK BARU BIN ALI',{},'c'));
+for(const n of ['','ALI','A B','NAMA 123',null])gagal(/nama penuh/,...TM(n));gagal(/seperti TS123/,...TM('BUDAK BARU BIN ALI',{kod:'99'}));gagal(/sudah ada dalam kelas 5 LEADER.*bertukar kelas/,...TM('Murid Dua'));gagal(/tiada akses/,...TM('BUDAK BARU BIN ALI',{kelas:'3 ENGINEER'},'admin'));
+assert.equal(ok(...TM(' budak  baru bin ali ',{kod:'ts999'})).nama,'BUDAK BARU BIN ALI');gagal(/sudah ada dalam kelas 1 SCHOLAR/,...TM('BUDAK BARU B ALI'));gagal(/TS999 sudah digunakan/,...TM('BUDAK LAIN BIN ALI',{kod:'TS999'}));
+const NB='BUDAKBARUALI',cariB=()=>ok('kelasKoko',{kelas:'1 SCHOLAR'},'b').murid.find(m=>m.id===NB);assert.deepEqual([cariB().tambahan,cariB().kod,cariB().rumah],[true,'TS999','']);
+ok('simpanKoko',uk([NB,SP,'CATUR']),'b');assert(tab('CATUR').some(x=>x[1]==='TS999'&&x[2]==='BUDAK BARU BIN ALI'&&x[3]==='1 SCHOLAR'));gagal(/Kosongkan unit/,'buangTambahan',{id:NB},'b');gagal(/tidak boleh dibuang/,'buangTambahan',{id:N5},'b');
+ok('simpanKoko',uk([NB,SP,'']),'b');ok('buangTambahan',{id:NB},'b');assert.equal(cariB(),undefined);
+// kemudian muncul dalam sheet Hari Sukan: satu sahaja, guna data Hari Sukan
+ok(...TM('BUDAK BARU BIN ALI'));G.buku.get(RS).s[0].d.push([9,'BUDAK BARU BIN ALI','1 SCHOLAR','Secondary (Kategori D)','','','HIJAU','']);G.cache.delete('induk');assert.deepEqual([cariB().tambahan,cariB().rumah],[false,'HIJAU']);G.buku.get(RS).s[0].d.pop();
 assert.equal(JSON.stringify(Object.fromEntries(G.buku.get(RS).s.map(x=>[x.n,x.d]))),asalRS); // sheet Hari Sukan tidak disentuh
 assert.deepEqual(G.ralat,[]);console.log('Daftar dan rumah sukan: semua ujian lulus');

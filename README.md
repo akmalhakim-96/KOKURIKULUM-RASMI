@@ -43,6 +43,7 @@ Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam laju
 - Daftar Murid > Ikut kumpulan: guru penasihat untuk kumpulannya sendiri.
 - Nama, kelas 2027 dan rumah: sheet RUMAH SUKAN 2027 milik Hari Sukan (`RUMAH_ID`), baca sahaja. Rumah dipaparkan, tidak boleh diubah di sini.
 - ID murid: tab MURID, sheet PANGKALAN DATA KOKURIKULUM 2027, dipadan ikut nama. Tiada padanan = ID kosong.
+- Murid yang belum ada dalam sheet Hari Sukan: HRT atau admin tambah dalam Daftar Murid > Ikut kelas. Disimpan dalam tab MURID TAMBAHAN di DATABASE; rekod Hari Sukan digunakan bila nama itu muncul di sana.
 - Rumah Sukan: ketua rumah (jadual RUMAH / KETUA dalam sheet Hari Sukan, atau lajur `KETUA RUMAH SUKAN` dalam senarai guru) dan admin. Kehadiran ditulis dalam tab sukan murid.
 - Ujian: `node ujian/daftar.cjs`
 

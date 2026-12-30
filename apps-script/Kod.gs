@@ -42,7 +42,7 @@ function doPost(e) {
     if (b.aksi === 'sijilSukan') return jawab_({ ok: true, data: sijilSukan_(d) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
-    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_ };
+    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_, tambahMurid: tambahMurid_, buangTambahan: buangTambahan_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, b.aksi)) throw ralat_('Permintaan tidak dikenali.');
     return jawab_({ ok: true, data: aksi[b.aksi](guru, d, b.sesi) });
   } catch (x) {
@@ -573,8 +573,51 @@ function induk_() {
     var kunci = sudah[q] ? q + kunci_(kelas) : q; if (sudah[kunci]) return; sudah[kunci] = true;
     hasil.push({ id: kunci, kod: kod[q] || '', nama: nama, kelas: kelas, rumah: NAMA_RUMAH.indexOf(rumah) >= 0 ? rumah : '' });
   });
+  // Ditambah oleh HRT. Jika nama itu kemudian muncul dalam sheet Hari Sukan, rekod Hari Sukan digunakan.
+  var t = tabTambahan_(false);
+  if (t && t.getLastRow() > 1) t.getRange(2, 1, t.getLastRow() - 1, 3).getDisplayValues().forEach(function (x) {
+    var q = kunciNama_(x[1]); if (!q || sudah[q]) return; sudah[q] = true;
+    hasil.push({ id: q, kod: kemas_(x[0]) || kod[q] || '', nama: kemas_(x[1]), kelas: kemas_(x[2]), rumah: '', tambahan: true });
+  });
   var teks = JSON.stringify(hasil); if (teks.length < 95000) cache.put('induk', teks, 300);
   return hasil;
+}
+function tabTambahan_(cipta) {
+  var id = sifat_('DATABASE'); if (!id) { if (cipta) throw ralat_('Admin perlu jalankan pasang() dalam Apps Script.'); return null; }
+  var ss = SpreadsheetApp.openById(id), sh = ss.getSheetByName('MURID TAMBAHAN');
+  if (!sh && cipta) { sh = ss.insertSheet('MURID TAMBAHAN'); sh.getRange(1, 1, 1, 5).setValues([['ID MURID', 'NAMA', 'KELAS', 'DITAMBAH OLEH', 'MASA']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+/** Murid baharu yang belum ada dalam sheet Hari Sukan. HRT untuk kelasnya, admin untuk semua. */
+function tambahMurid_(guru, d) {
+  var boleh = kelasBoleh_(guru), nama = kemas_(teks_(d.nama, 100)), kod = kemas_(d.kod), q = kunciNama_(nama);
+  if (nama.split(' ').length < 2 || q.length < 5 || !/^[A-Z .'`@\/-]+$/.test(nama)) throw ralat_('Isi nama penuh murid, huruf sahaja.');
+  if (kod && !/^TS\d{3,5}$/.test(kod)) throw ralat_('ID murid mesti seperti TS123. Biarkan kosong jika belum ada.');
+  return berkunci_(function () {
+    CacheService.getScriptCache().remove('induk');
+    var induk = induk_(), sama = induk.filter(function (m) { return m.id === q; })[0], pemilik = kod && induk.filter(function (m) { return m.kod === kod; })[0];
+    if (!boleh(d.kelas) || !induk.some(function (m) { return m.kelas === d.kelas; })) throw ralat_('Anda tiada akses kepada kelas ini.');
+    if (sama) throw ralat_(sama.nama + ' sudah ada dalam kelas ' + sama.kelas + '.' + (sama.kelas === d.kelas ? '' : ' Jika murid ini bertukar kelas, minta admin kemas kini sheet RUMAH SUKAN 2027.'), 'BERUBAH');
+    if (pemilik) throw ralat_('ID ' + kod + ' sudah digunakan oleh ' + pemilik.nama + '.');
+    var sh = tabTambahan_(true), baris = sh.getLastRow() + 1;
+    if (baris > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
+    sh.getRange(baris, 1, 1, 5).setNumberFormat('@').setValues([[kod, nama, d.kelas, teks_(guru.nama), masa_()]]);
+    CacheService.getScriptCache().remove('induk');
+    return { nama: nama };
+  });
+}
+/** Untuk membetulkan silap taip. Murid yang sudah ada koko mesti dikosongkan kokonya dahulu. */
+function buangTambahan_(guru, d) {
+  var boleh = kelasBoleh_(guru);
+  return berkunci_(function () {
+    CacheService.getScriptCache().remove('induk');
+    var m = induk_().filter(function (x) { return x.id === d.id && x.tambahan; })[0], sh = tabTambahan_(false);
+    if (!m || !sh || !boleh(m.kelas)) throw ralat_('Murid ini tidak boleh dibuang di sini.');
+    if (Object.keys(RASMI).some(function (k) { return ahli_(tabKumpulan_(SpreadsheetApp.openById(RASMI[k])))(m); })) throw ralat_('Kosongkan unit, sukan dan kelab murid ini dahulu, kemudian simpan.');
+    var v = sh.getDataRange().getDisplayValues(); for (var i = v.length - 1; i > 0; i--) if (kunciNama_(v[i][1]) === m.id) sh.deleteRow(i + 1);
+    CacheService.getScriptCache().remove('induk');
+    return true;
+  });
 }
 /** Ketua rumah: lajur KETUA RUMAH SUKAN dalam senarai guru, atau jadual RUMAH / KETUA dalam sheet Hari Sukan. */
 function rumahGuru_(guru) {
@@ -669,7 +712,7 @@ function kelasKoko_(guru, d) {
   return { kelas: d.kelas, pilihan: pilihan, murid: senarai.filter(function (m) { return m.kelas === kemas_(d.kelas); }).map(function (m) {
     var koko = {}, kunci = [];
     Object.keys(RASMI).forEach(function (k) { var a = ada[k](m); koko[k] = a ? a.kumpulan : ''; if (a && a.ditanda) kunci.push(k); });
-    return { id: m.id, kod: m.kod, rumah: m.rumah, nama: m.nama, koko: koko, kunci: kunci };
+    return { id: m.id, kod: m.kod, rumah: m.rumah, tambahan: !!m.tambahan, nama: m.nama, koko: koko, kunci: kunci };
   }) };
 }
 /** d.ubah = [{id, kategori, kumpulan}]; kumpulan kosong = buang. Semua disemak dahulu, kemudian baru ditulis. */
