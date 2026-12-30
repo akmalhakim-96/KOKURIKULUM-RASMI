@@ -27,4 +27,14 @@ r=ok('rumahSukan',{rumah:'MERAH'},'p');assert.deepEqual(r.minggu.map(m=>[m.mingg
 const R={rumah:'MERAH',minggu:1,rekod:[{id:'T1',hadir:true},{id:'T2',hadir:false}]};
 gagal(/bukan minggu/,'simpanRumah',{...R,minggu:2},'p');gagal(/belum berlaku/,'simpanRumah',{...R,minggu:3},'p');gagal(/Tanda semua/,'simpanRumah',{...R,rekod:[{id:'T1'}]},'p');gagal(/berubah/,'simpanRumah',{...R,rekod:[{id:'T1',hadir:true},{id:'T4',hadir:true}]},'p');gagal(/berubah/,'simpanRumah',{...R,rekod:[{id:'T5',hadir:true}]},'p');assert.equal(tab('BADMINTON')[4][5]||'','');
 assert.equal(ok('simpanRumah',R,'p').murid,2);assert.equal(tab('BADMINTON')[4][5],'/');assert.equal(tab('CATUR')[4][5],'X');assert.match(String(tab('BADMINTON')[4][17]),/COUNTIF/);
+// ---------- ikut kelas ----------
+gagal(/hanya untuk HRT/,'kelasKoko',{},'b');gagal(/hanya untuk HRT/,'simpanKoko',{ubah:[{id:'T1',kategori:'Rumah Sukan',kumpulan:''}]},'b');
+G.buku.get(L).s[0].d[0][7]='KELAS HRT';G.buku.get(L).s[0].d[3][7]='FORM 1 SCHOLAR, 5 Leader';
+assert.deepEqual(ok('kelasKoko',{},'b').kelas,['5 LEADER','FORM 1 SCHOLAR']);assert.equal(ok('kelasKoko',{},'admin').kelas.length,5);gagal(/tiada akses/,'kelasKoko',{kelas:'4 MOTI'},'b');
+r=ok('kelasKoko',{kelas:'5 LEADER'},'b');assert(!JSON.stringify(r).includes('RAHSIA'));assert.deepEqual(r.pilihan['Sukan & Permainan'],['BADMINTON','CATUR']);assert.deepEqual(r.murid.map(m=>[m.id,m.koko['Sukan & Permainan'],m.koko['Rumah Sukan'],m.kunci]),[['T2','CATUR','MERAH',['Sukan & Permainan']]]);
+const uk=(...v)=>({ubah:v.map(([id,kategori,kumpulan])=>({id,kategori,kumpulan}))}),UB='Unit Beruniform',SP='Sukan & Permainan',KP='Kelab & Persatuan';
+gagal(/tiada akses/,'simpanKoko',uk(['T4',KP,'KELAB MEDIA']),'b');gagal(/sudah ada kehadiran/,'simpanKoko',uk(['T5',KP,'KELAB MEDIA'],['T2',SP,'BADMINTON']),'b');gagal(/tidak dikenali/,'simpanKoko',uk(['T5',SP,'RAGBI']),'b');gagal(/tidak dikenali/,'simpanKoko',uk(['T5','constructor','x']),'b');gagal(/tidak dikenali/,'simpanKoko',uk(['T5','Rumah Sukan','UNGU']),'b');gagal(/tidak sah/,'simpanKoko',uk(['T5',SP,'CATUR'],['T5',SP,'BADMINTON']),'b');gagal(/tidak sah/,'simpanKoko',{ubah:[null]},'b');gagal(/Tiada perubahan/,'simpanKoko',{ubah:[]},'b');
+const di=(id)=>ok('kelasKoko',{kelas:'FORM 1 SCHOLAR'},'b').murid.find(m=>m.id===id).koko;assert.equal(di('T5')[KP],''); // tiada separuh simpan
+ok('simpanKoko',uk(['T5',UB,'BSMM'],['T5',SP,'CATUR'],['T5',KP,'KELAB MEDIA'],['T5','Rumah Sukan','HIJAU']),'b');assert.deepEqual(di('T5'),{[UB]:'BSMM',[SP]:'CATUR',[KP]:'KELAB MEDIA','Rumah Sukan':'HIJAU'});
+ok('simpanKoko',uk(['T5',SP,'BADMINTON'],['T5',KP,''],['T5','Rumah Sukan','']),'b');assert.deepEqual(di('T5'),{[UB]:'BSMM',[SP]:'BADMINTON',[KP]:'','Rumah Sukan':''});assert(!tab('CATUR').some(x=>x[1]==='T5'));assert.equal(tab('BADMINTON').filter(x=>x[1]==='T5').length,1);
 assert.deepEqual(G.ralat,[]);console.log('Daftar dan rumah sukan: semua ujian lulus');

@@ -36,3 +36,10 @@ Ujian: `node ujian/ibubapa.cjs`
 
 Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam lajur `KELAS HRT` pada senarai guru
 (koma jika lebih daripada satu; "4 Motivator", "Year 4 Motivator" dan "4 MOTI" dikira sama). Ujian: `node ujian/laporan.cjs`
+
+## Daftar murid dan rumah sukan
+
+- Daftar Murid > Ikut kelas: HRT (lajur `KELAS HRT`) untuk kelasnya, admin untuk semua. Unit, sukan, kelab dan rumah dipilih sekali.
+- Daftar Murid > Ikut kumpulan: guru penasihat untuk kumpulannya sendiri.
+- Rumah Sukan: ketua rumah (lajur `KETUA RUMAH SUKAN`: MERAH, BIRU, KUNING, HIJAU) dan admin. Kehadiran ditulis dalam tab sukan murid.
+- Senarai nama datang dari tab MURID, sheet PANGKALAN DATA KOKURIKULUM 2027. Ujian: `node ujian/daftar.cjs`
