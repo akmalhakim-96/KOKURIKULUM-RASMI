@@ -3,6 +3,7 @@ import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {LayoutDashboard,CalendarDays,ClipboardCheck,Menu,Bell,MapPin,Clock,Flame,Users,Zap,CheckCircle2,CircleDashed,Save,ArrowRight,Lock,Trash2,RefreshCw,LogOut,Award,UserPlus,Flag} from 'lucide-react';
 import banner from './banner.jpg';
+import logo from './logo.png';
 import './gaya.css';
 import {BLN,HARI,tkh,papar,card,Kosong,Ralat} from './bantu.jsx';
 import Rekod from './rekod.jsx';
@@ -25,7 +26,7 @@ const ditanda=(k,w)=>k.murid.length>0&&k.murid.every(m=>m.hadir[w-1]!==null);
 const DEF={logo:'',nama:'Sekolah Tinta',kod:'BDAH003',tahun:'2027',moto:'Aktiviti Hari Ini, Pemimpin Masa Depan —',cogan:'Kokurikulum Membina Karakter, Melahirkan Generasi Hebat',gambar:''};
 const gabung=o=>({...DEF,...Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>k in DEF&&(v||k==='logo'||k==='gambar')))});
 let CFG=DEF;try{CFG=gabung(JSON.parse(localStorage.getItem('pajsk-tetapan')||'{}'))}catch{}
-const Logo=()=>CFG.logo?<img src={CFG.logo} alt="Logo sekolah" className="w-10 h-10 rounded-full bg-white object-contain shrink-0"/>:<div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-serif italic font-extrabold text-[13px] text-blue-950 shrink-0">tinta</div>;
+const Logo=({besar})=> <img src={CFG.logo||logo} alt="Logo Kokurikulum Sekolah Tinta" className={'rounded-full bg-white object-contain shrink-0 '+(besar?'w-28 h-28':'w-11 h-11')}/>;
 
 /* ---------- banner ---------- */
 let introSeen=false;const LAST=3;
@@ -146,7 +147,7 @@ function Admin({cfg,setCfg,open,setOpen}){const [pw,setPw]=useState(''),[err,set
  const simpan=async(v,ok)=>{setSibuk(true);setMsg(null);try{await api('simpanTetapan',v);setT(v);setCfg(v);setMsg({ok:1,t:ok})}catch(x){if(x.kod==='KUNCI')setOpen(false);setMsg({t:x.message})}finally{setSibuk(false)}};
  const field=(k,l)=> <label className="block text-xs font-bold text-slate-600">{l}<input value={t[k]} maxLength={200} onChange={e=>set(k,e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white"/></label>;
  const image=(k,l,max,type)=> <div className="flex items-center gap-3 rounded-2xl border border-slate-200 p-3">
-  <div className="w-16 h-12 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">{k==='logo'&&!t[k]?<span className="font-serif italic font-extrabold text-xs text-blue-950">tinta</span>:<img src={t[k]||banner} alt="" className={'w-full h-full '+(k==='logo'?'object-contain':'object-cover')}/>}</div>
+  <div className="w-16 h-12 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">{<img src={t[k]||(k==='logo'?logo:banner)} alt="" className={'w-full h-full '+(k==='logo'?'object-contain':'object-cover')}/>}</div>
   <div className="mr-auto"><b className="block text-xs">{l}</b><span className="text-[11px] text-slate-500">PNG atau JPG</span></div>
   <label className="px-3 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-black cursor-pointer">Tukar<input type="file" accept="image/*" aria-label={'Tukar '+l} onChange={pick(k,max,type)} className="sr-only"/></label>
   {t[k]&&<button type="button" onClick={()=>set(k,'')} className="text-xs font-bold text-rose-700 cursor-pointer">Buang</button>}</div>;
@@ -169,7 +170,7 @@ function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[
   return()=>{on=false}},[]);
  return <div className="relative overflow-hidden min-h-screen bg-[#0B1528] flex flex-col items-center justify-center p-4">
  <span className="aurora w-80 h-80 bg-blue-600 -top-20 -left-20"/><span className="aurora w-72 h-72 bg-[#FACC15] opacity-25! -bottom-24 -right-16" style={{animationDelay:'-6s'}}/>
- <div className="stagger relative w-full max-w-sm bg-white rounded-3xl p-6 text-center space-y-4 shadow-2xl"><div className="flex justify-center"><div className="float"><Logo/></div></div>
+ <div className="stagger relative w-full max-w-sm bg-white rounded-3xl p-6 text-center space-y-4 shadow-2xl"><div className="flex justify-center"><div className="float"><Logo besar/></div></div>
   <div><div className="text-[10px] font-black tracking-widest text-blue-600 uppercase">{CFG.nama}</div><h1 className="text-lg font-black text-slate-900">Kokurikulum {CFG.tahun}</h1><p className="text-xs text-slate-500 mt-1">Untuk cikgu. Guna emel sekolah, tiada kata laluan baru.</p></div>
   {sedia?<div className="min-h-[44px] flex justify-center"><div ref={ref} className={sibuk?'hidden':''}/>{sibuk&&<p role="status" className="text-sm font-black text-blue-700 flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin"/>Mengenal pasti cikgu…</p>}</div>:<p className="text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sistem belum disambungkan. Isi API_URL dan CLIENT_ID dalam config.js.</p>}
   {err&&<Ralat>{err}</Ralat>}
@@ -197,7 +198,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const go=t=>vt(()=>{setTab(t);setDrawer(false);setBell(false);window.scrollTo({top:0,behavior:'instant'})});
  const buka=(k,w)=>{setPilih({k:k.kategori+k.nama,w});go('hadir')};
  const keluar=()=>{api('keluar').catch(()=>{});window.google?.accounts?.id?.disableAutoSelect();setNota('');vt(bersih)};
- if(mula)return <div className="min-h-screen bg-[#0B1528] text-white flex flex-col items-center justify-center gap-4 p-4"><div className="float"><Logo/></div>{gagal?<><Ralat>{gagal}</Ralat><button onClick={cuba} className="px-5 py-2.5 rounded-2xl bg-blue-600 text-sm font-black cursor-pointer">Cuba lagi</button></>:<p role="status" className="text-sm font-bold text-blue-200">Memuatkan data…</p>}</div>;
+ if(mula)return <div className="min-h-screen bg-[#0B1528] text-white flex flex-col items-center justify-center gap-4 p-4"><div className="float"><Logo besar/></div>{gagal?<><Ralat>{gagal}</Ralat><button onClick={cuba} className="px-5 py-2.5 rounded-2xl bg-blue-600 text-sm font-black cursor-pointer">Cuba lagi</button></>:<p role="status" className="text-sm font-bold text-blue-200">Memuatkan data…</p>}</div>;
  if(!d)return <Masuk onIn={muat} nota={nota}/>;
  const ubah=(k,w,f)=>setD(x=>({...x,kumpulan:x.kumpulan.map(g=>g.nama===k.nama&&g.kategori===k.kategori?{...g,murid:g.murid.map(m=>({...m,hadir:m.hadir.map((v,i)=>i===w-1?f(m):v)}))}:g)}));
  const lagi=tertunggak(d),next=akanDatang(d)[0],awal=d.guru.nama.split(/\s+/).map(w=>w[0]).join('').slice(0,2);

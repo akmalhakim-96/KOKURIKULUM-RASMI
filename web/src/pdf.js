@@ -3,6 +3,7 @@ import {jsPDF} from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import {papar} from './bantu.jsx';
 import {EKSTRA} from './templat.js';
+import logo from './logo.png';
 
 const NAVY=[15,23,42],BIRU=[29,78,216],KELABU=[71,85,105],GARIS=[203,213,225];
 const KAT=['Unit Beruniform','Sukan & Permainan','Kelab & Persatuan',EKSTRA,'Umum/Munasabah'];
@@ -10,13 +11,15 @@ const tetapan=()=>{try{return JSON.parse(localStorage.getItem('pajsk-tetapan')||
 // Fon asas PDF hanya ada aksara Latin
 const t=s=>String(s??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'?');
 
+const muatLogo=async u=>{const b=await (await fetch(u)).blob();return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})};
 export async function binaLaporan({murid,tarikh,oleh}){
+ const gambar=tetapan().logo||await muatLogo(logo).catch(()=>'');
  const d=new jsPDF({unit:'mm',format:'a4'}),c=tetapan(),tepi=14,lebar=210-2*tepi,sekolah=c.nama||'Sekolah Tinta',tahun=c.tahun||'2027';
  const tajuk=(s,y)=>{d.setFont('helvetica','bold').setFontSize(12).setTextColor(...NAVY).text(s,tepi,y)};
  const jadual=o=>autoTable(d,{margin:{left:tepi,right:tepi,top:16,bottom:18},theme:'grid',styles:{font:'helvetica',fontSize:9,cellPadding:2,lineColor:GARIS,lineWidth:.2,textColor:NAVY,valign:'middle'},headStyles:{fillColor:BIRU,textColor:255,fontStyle:'bold'},...o});
  murid.forEach((m,n)=>{if(n)d.addPage();
   d.setFillColor(...NAVY).rect(0,0,210,34,'F');
-  let x=tepi;if(c.logo)try{const g=d.getImageProperties(c.logo),h=18,w=Math.min(30,h*g.width/g.height);d.addImage(c.logo,tepi,8,w,h);x+=w+5}catch{/* tanpa logo */}
+  let x=tepi;if(gambar)try{const g=d.getImageProperties(gambar),h=24,w=Math.min(34,h*g.width/g.height);d.addImage(gambar,tepi,5,w,h,'logo','FAST');x+=w+5}catch{/* tanpa logo */}
   d.setTextColor(255).setFont('helvetica','bold').setFontSize(16).text('Laporan Kokurikulum '+t(tahun),x,17);
   d.setFont('helvetica','normal').setFontSize(10).text(t([sekolah,c.kod||'BDAH003'].join(' · ')),x,24);
   autoTable(d,{startY:40,margin:{left:tepi,right:tepi},theme:'plain',styles:{font:'helvetica',fontSize:10,cellPadding:1.2,textColor:NAVY},columnStyles:{0:{cellWidth:28,textColor:KELABU},1:{fontStyle:'bold'}},body:[['Nama murid',t(m.nama).toUpperCase()],['Kelas',t(m.kelas).toUpperCase()],['ID murid',t(m.id||'-').toUpperCase()]]});
