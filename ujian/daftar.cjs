@@ -27,8 +27,20 @@ gagal(/tiada dalam CATUR/,'buangMurid',{...C,id:[N1]},'p');gagal(/rekod kehadira
 // rumah sukan
 r=ok('rumahSukan',{rumah:'MERAH'},'p');assert.deepEqual(r.minggu.map(m=>[m.minggu,m.tempat]),[[1,'HALL'],[3,'DEWAN']]);assert.deepEqual(r.murid.map(m=>[m.id,m.sukan]),[[N1,'BADMINTON'],[N2,'CATUR'],[N5,'']]);
 const R={rumah:'MERAH',minggu:1,rekod:[{id:N1,hadir:true},{id:N2,hadir:false}]};
-gagal(/bukan minggu/,'simpanRumah',{...R,minggu:2},'p');gagal(/belum berlaku/,'simpanRumah',{...R,minggu:3},'p');gagal(/Tanda semua/,'simpanRumah',{...R,rekod:[{id:N1}]},'p');gagal(/berubah/,'simpanRumah',{...R,rekod:[{id:N1,hadir:true},{id:N4,hadir:true}]},'p');gagal(/berubah/,'simpanRumah',{...R,rekod:[{id:N5,hadir:true}]},'p');assert.equal(tab('BADMINTON')[4][5]||'','');
+gagal(/bukan minggu/,'simpanRumah',{...R,minggu:2},'p');gagal(/belum berlaku/,'simpanRumah',{...R,minggu:3},'p');gagal(/Tanda semua/,'simpanRumah',{...R,rekod:[{id:N1}]},'p');gagal(/berubah/,'simpanRumah',{...R,rekod:[{id:N1,hadir:true},{id:N4,hadir:true}]},'p');gagal(/berubah/,'simpanRumah',{...R,rekod:[{id:N1,hadir:true},{id:N1,hadir:false}]},'p');assert.equal(tab('BADMINTON')[4][5]||'','');
 assert.equal(ok('simpanRumah',R,'p').murid,2);assert.equal(tab('BADMINTON')[4][5],'/');assert.equal(tab('CATUR')[4][5],'X');assert.match(String(tab('BADMINTON')[4][17]),/COUNTIF/);
+// murid tanpa sukan: disimpan dahulu, masuk ke tab sukan bila didaftarkan, dan ikut bila bertukar sukan
+{const H={rumah:'MERAH',minggu:1,rekod:[{id:N1,hadir:true},{id:N2,hadir:false},{id:N5,hadir:true}]},hd=()=>ok('rumahSukan',{rumah:'MERAH'},'p').murid.find(m=>m.id===N5).hadir[0];
+ assert.equal(hd(),null);assert.equal(ok('simpanRumah',H,'p').murid,3);assert.equal(hd(),true);const di=n=>tab(n).find(x=>x[2]==='MURID LIMA');
+ ok('daftarMurid',{...C,id:[N5]},'p');assert.equal(di('CATUR')[5],'/');assert.match(String(di('CATUR')[17]),/COUNTIF/);
+ ok('buangMurid',{...C,id:[N5]},'p');assert.equal(di('CATUR'),undefined);assert(!tab('CATUR').slice(4).some(x=>x&&!x[2]&&x[5]));
+ ok('daftarMurid',{...C,kumpulan:'BADMINTON',id:[N5]},'admin');assert.equal(di('BADMINTON')[5],'/');ok('buangMurid',{...C,kumpulan:'BADMINTON',id:[N5]},'admin');assert.equal(hd(),true);
+ // baris lain tidak terkesan
+ assert.equal(tab('BADMINTON').find(x=>x[2]==='MURID TIGA')[5],'/');}
+// tab rumah: murid baharu terus masuk, dan tab menentukan rumah
+{const rs=G.buku.get(RS),tb=rs.insertSheet('BIRU');tb.d=[['','BIRU 2027'],[],['NO.','NAMA','KELAS (2027)','JANTINA'],[1,'ALI BIN ABU','4 AUTHOR','L'],[2,'MURID BAHARU','4 AUTHOR','L'],[3,'MURID MENENGAH BAHARU','1 SCHOLAR','L'],[4,'ADIK BAHARU','2 MAKER','P'],[5,'MURID TIGA','4 MOTIVATOR','L']];G.cache.delete('induk3');
+ const b=ok('rumahSukan',{rumah:'BIRU'},'admin').murid.map(m=>[m.nama,m.kelas]);assert.deepEqual(b,[['MURID TIGA','4 MOTIVATOR'],['ALI B ABU','4 AUTHOR'],['MURID BAHARU','4 AUTHOR'],['MURID MENENGAH BAHARU','1 SCHOLAR']]);rs.s.pop();G.cache.delete('induk3');}
+tab('CATUR').find(x=>x[2]==='MURID DUA')[6]='/'; // minggu biasa: mengunci sukan
 // ---------- ikut kelas ----------
 gagal(/hanya untuk HRT/,'kelasKoko',{},'b');gagal(/hanya untuk HRT/,'simpanKoko',{ubah:[{id:N1,kategori:'Unit Beruniform',kumpulan:''}]},'b');
 G.buku.get(L).s[0].d[0][6]='KELAS HRT';G.buku.get(L).s[0].d[3][6]='FORM 1 SCHOLAR, 5 Leader';
@@ -48,7 +60,7 @@ const NB='BUDAKBARUALI',cariB=()=>ok('kelasKoko',{kelas:'1 SCHOLAR'},'b').murid.
 ok('simpanKoko',uk([NB,SP,'CATUR']),'b');assert(tab('CATUR').some(x=>x[1]==='TS999'&&x[2]==='BUDAK BARU BIN ALI'&&x[3]==='1 SCHOLAR'&&x[4]==='SEKOLAH MENENGAH'));gagal(/Kosongkan unit/,'buangTambahan',{id:NB},'b');gagal(/tidak boleh dibuang/,'buangTambahan',{id:N5},'b');
 ok('simpanKoko',uk([NB,SP,'']),'b');ok('buangTambahan',{id:NB},'b');assert.equal(cariB(),undefined);
 // kemudian muncul dalam sheet Hari Sukan: satu sahaja, guna data Hari Sukan
-ok(...TM('BUDAK BARU BIN ALI'));G.buku.get(RS).s[0].d.push([9,'BUDAK BARU BIN ALI','1 SCHOLAR','Secondary (Kategori D)','','','HIJAU','']);G.cache.delete('induk2');assert.deepEqual([cariB().tambahan,cariB().rumah],[false,'HIJAU']);G.buku.get(RS).s[0].d.pop();
+ok(...TM('BUDAK BARU BIN ALI'));G.buku.get(RS).s[0].d.push([9,'BUDAK BARU BIN ALI','1 SCHOLAR','Secondary (Kategori D)','','','HIJAU','']);G.cache.delete('induk3');assert.deepEqual([cariB().tambahan,cariB().rumah],[false,'HIJAU']);G.buku.get(RS).s[0].d.pop();
 // ---------- direktori ----------
 {const g=G.buku.get(L).s[0].d;g[0][7]='NAMA PENUH GURU';g[0][8]='JAWATAN / PERANAN';g[3][7]='CIKGU B BINTI C';g[3][8]='KETUA BULAN SABIT MERAH MALAYSIA';gagal(/Sesi/,'direktori',{},'');const x=ok('direktori',{},'p'),b=x.penasihat.find(y=>y.kumpulan==='BSMM').guru;
  assert.deepEqual(b,[{nama:'CIKGU B',penuh:'CIKGU B BINTI C',ketua:true},{nama:'CIKGU C',penuh:'',ketua:false}]);assert.equal(x.penasihat.length,5);assert.equal(x.murid.length,ok('senaraiDaftar',C,'p').murid.length);
