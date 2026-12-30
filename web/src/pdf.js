@@ -22,7 +22,7 @@ export async function binaLaporan({murid,tarikh,oleh}){
   let x=tepi;if(gambar)try{const g=d.getImageProperties(gambar),h=24,w=Math.min(34,h*g.width/g.height);d.addImage(gambar,tepi,5,w,h,'logo','FAST');x+=w+5}catch{/* tanpa logo */}
   d.setTextColor(255).setFont('helvetica','bold').setFontSize(16).text('Laporan Kokurikulum '+t(tahun),x,17);
   d.setFont('helvetica','normal').setFontSize(10).text(t([sekolah,c.kod||'BDAH003'].join(' · ')),x,24);
-  autoTable(d,{startY:40,margin:{left:tepi,right:tepi},theme:'plain',styles:{font:'helvetica',fontSize:10,cellPadding:1.2,textColor:NAVY},columnStyles:{0:{cellWidth:28,textColor:KELABU},1:{fontStyle:'bold'}},body:[['Nama murid',t(m.nama).toUpperCase()],['Kelas',t(m.kelas).toUpperCase()],['ID murid',t(m.id||'-').toUpperCase()]]});
+  autoTable(d,{startY:40,margin:{left:tepi,right:tepi},theme:'plain',styles:{font:'helvetica',fontSize:10,cellPadding:1.2,textColor:NAVY},columnStyles:{0:{cellWidth:28,textColor:KELABU},1:{fontStyle:'bold'}},body:[['Nama murid',t(m.nama).toUpperCase()],['Kelas',t(m.kelas).toUpperCase()]]});
   let y=d.lastAutoTable.finalY+9;tajuk('Kehadiran',y);
   const M=Array.from({length:12},(_,i)=>'M'+(i+1));
   jadual({startY:y+3,head:[['Kumpulan',...M,'Hadir','%']],body:m.kehadiran.map(k=>{const h=k.hadir.filter(Boolean).length;return [t(k.kumpulan),...k.hadir.map(v=>v===null?'-':v?'/':'X'),h+'/12',Math.round(h/12*100)+'%']}),
