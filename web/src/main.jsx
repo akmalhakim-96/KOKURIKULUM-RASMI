@@ -209,7 +209,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const go=t=>vt(()=>{setTab(t);setDrawer(false);setBell(false);window.scrollTo({top:0,behavior:'instant'})});
  const buka=(k,w)=>{setPilih({k:k.kategori+k.nama,w});go('hadir')};
  const keluar=()=>{api('keluar').catch(()=>{});window.google?.accounts?.id?.disableAutoSelect();setNota('');vt(bersih)};
- if(mula)return <div data-sedia={gagal?"":undefined} className="min-h-screen bg-[#082036] text-white flex flex-col items-center justify-center gap-4 p-4"><div className="float"><Logo besar/></div>{gagal?<><Ralat>{gagal}</Ralat><button onClick={cuba} className="px-5 py-2.5 rounded-2xl bg-blue-600 text-sm font-black cursor-pointer">Cuba lagi</button></>:<div role="status" className="text-center"><p className="tajuk text-2xl">Kokurikulum {CFG.tahun}</p><span className="muat-bar"/><p className="text-sm text-blue-100">Memuatkan data…</p></div>}</div>;
+ if(mula)return <div data-sedia={gagal?"":undefined} className="min-h-screen bg-[#082036] text-white flex flex-col items-center justify-center gap-4 p-4"><div className="logo-hidup">{!gagal&&<><i/><i/></>}<Logo besar/></div>{gagal?<><Ralat>{gagal}</Ralat><button onClick={cuba} className="px-5 py-2.5 rounded-2xl bg-blue-600 text-sm font-black cursor-pointer">Cuba lagi</button></>:<p role="status" className="sr-only">Memuatkan data</p>}</div>;
  if(!d)return <Masuk onIn={muat} nota={nota}/>;
  const ubah=(k,w,f)=>setD(x=>({...x,kumpulan:x.kumpulan.map(g=>g.nama===k.nama&&g.kategori===k.kategori?{...g,murid:g.murid.map(m=>({...m,hadir:m.hadir.map((v,i)=>i===w-1?f(m):v)}))}:g)}));
  const lagi=tertunggak(d),next=akanDatang(d)[0],awal=d.guru.nama.split(/\s+/).map(w=>w[0]).join('').slice(0,2);

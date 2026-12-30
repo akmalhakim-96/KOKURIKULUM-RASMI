@@ -55,9 +55,6 @@ select{appearance:none;padding-right:2.4rem!important;background-image:url("data
 .rangka{height:84px;border-radius:18px;background:#fff;border:1px solid var(--color-slate-200);padding:20px;animation:rangka 1.4s ease-in-out infinite}
 .rangka i{display:block;height:12px;width:58%;border-radius:6px;background:var(--color-slate-200)}.rangka i+i{width:32%;margin-top:14px;background:var(--color-slate-100)}
 @keyframes rangka{50%{opacity:.5}}
-.muat-bar{display:block;width:180px;height:3px;margin:14px auto;border-radius:3px;background:rgb(255 255 255/.18);overflow:hidden}
-.muat-bar::after{content:"";display:block;height:100%;width:45%;border-radius:3px;background:#FFC928;animation:muat 1.3s cubic-bezier(.6,0,.3,1) infinite}
-@keyframes muat{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
 .tukar{animation:tukar .5s var(--ease) backwards}
 @keyframes tukar{from{opacity:0;transform:translateY(12px)}}
 
