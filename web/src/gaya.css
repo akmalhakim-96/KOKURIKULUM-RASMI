@@ -1,22 +1,77 @@
 @import "tailwindcss";
-@import "@fontsource-variable/plus-jakarta-sans";
-:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.45,.5,1)}
-body{font-family:"Plus Jakarta Sans Variable",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:#F8FAFC}
-h1,h2,h3{letter-spacing:-.022em;text-wrap:balance}
+@import "@fontsource-variable/archivo/wdth.css";
+/* Warna ikut logo: biru dakwat. Skala Tailwind ditukar di sini supaya semua halaman seragam. */
+@theme{--font-sans:"Archivo Variable",system-ui,-apple-system,sans-serif;
+--color-blue-50:#EDF5FB;--color-blue-100:#D6E8F6;--color-blue-200:#AFD1EC;--color-blue-300:#7DB4DE;--color-blue-400:#4593CB;--color-blue-500:#247DBC;--color-blue-600:#1668A8;--color-blue-700:#12558A;--color-blue-800:#10446E;--color-blue-900:#0D3454;
+--color-indigo-600:#1668A8;
+--color-slate-50:#F4F8FB;--color-slate-100:#E8EFF5;--color-slate-200:#D6E0E9;--color-slate-300:#B6C5D2;--color-slate-400:#6E8293;--color-slate-500:#546879;--color-slate-600:#405466;--color-slate-700:#2E4256;--color-slate-800:#1A3046;--color-slate-900:#0B2338;--color-slate-950:#061828;
+--radius-xl:10px;--radius-2xl:12px;--radius-3xl:18px;--shadow-xs:0 1px 2px rgb(11 35 56/.05)}
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.3,1.25,.5,1);--luncur:cubic-bezier(.3,1.08,.4,1)}
+body{font-family:var(--font-sans);line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--color-slate-50);color:var(--color-slate-900)}
+h1,h2,h3{font-weight:750;font-stretch:108%;letter-spacing:-.012em;text-wrap:balance}
+.font-black{font-weight:750}
+/* Archivo boleh melebar: tajuk dan angka besar guna bentuk lebar */
+.lebar{font-weight:800;font-stretch:118%;letter-spacing:-.025em}
+.tajuk{font-weight:800;font-stretch:118%;letter-spacing:-.025em;line-height:1.08;animation:lebar .9s var(--ease) backwards}
+@keyframes lebar{from{font-stretch:66%;opacity:0}40%{opacity:1}}
 html{scroll-behavior:smooth}
 
 /* sentuhan: butang, kad, medan */
-button,label.cursor-pointer{transition:transform .25s var(--spring),background-color .25s,color .25s,border-color .25s,box-shadow .3s,opacity .25s,filter .25s;-webkit-tap-highlight-color:transparent}
-button:not(:disabled):active,label.cursor-pointer:active{transform:scale(.955);transition-duration:.08s}
-@media (hover:hover){main button:not(:disabled):hover{filter:brightness(1.04);box-shadow:0 8px 18px -10px rgb(15 23 42/.45);transform:translateY(-1px)}
- .lift{transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .35s}
- .lift:hover{transform:translateY(-4px);box-shadow:0 18px 34px -20px rgb(30 58 138/.45);border-color:#bfdbfe}}
-input,select{transition:border-color .25s,box-shadow .25s}
-input:focus-visible,select:focus-visible{outline:none;border-color:#2563eb;box-shadow:0 0 0 4px rgb(37 99 235/.16)}
+:where(button,label.cursor-pointer){position:relative}
+button,label.cursor-pointer{transition:transform .45s var(--spring),background-color .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease),box-shadow .35s var(--ease),opacity .3s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+button:not(:disabled):active,label.cursor-pointer:active{transform:scale(.965);transition-duration:.12s}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--color-blue-400);outline-offset:2px}
+.tinta{position:absolute;inset:0;margin:0!important;overflow:hidden;border-radius:inherit;pointer-events:none;transition:opacity .36s ease-out}
+.tinta i{position:absolute;border-radius:50%;background:currentColor;opacity:.2;animation:tinta .55s var(--ease) both}
+.tinta.pudar{opacity:0}
+@keyframes tinta{from{transform:scale(.04)}to{transform:scale(1)}}
+@media (hover:hover){main button:not(:disabled,[aria-pressed]):hover{box-shadow:0 10px 20px -12px rgb(11 35 56/.5);transform:translateY(-2px)}
+ main button:not(:disabled,[aria-pressed]):active{transform:scale(.965)}
+ .anak-panah{transition:transform .4s var(--spring)}button:hover .anak-panah{transform:translateX(4px)}
+ .sisi svg{transition:transform .4s var(--spring)}.sisi:hover svg{transform:scale(1.14)}
+ .lift{transition:transform .4s var(--ease),box-shadow .4s var(--ease),border-color .4s}
+ .lift:hover{transform:translateY(-3px);box-shadow:0 16px 30px -20px rgb(11 35 56/.5);border-color:var(--color-blue-200)}}
+input,select,textarea{transition:border-color .25s,box-shadow .25s,background-color .25s}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--color-blue-600);box-shadow:0 0 0 4px rgb(22 104 168/.18)}
+input[type=checkbox]{accent-color:var(--color-blue-600)}
+select{appearance:none;padding-right:2.4rem!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23405466' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .8rem center;text-overflow:ellipsis;cursor:pointer}
+
+/* pilihan sebaris: penanda meluncur */
+.segmen{position:relative;display:flex;width:max-content;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:4px;background:#fff;border:1px solid var(--color-slate-200);border-radius:14px}
+.segmen::-webkit-scrollbar{display:none}
+.segmen-tanda{position:absolute;left:0;top:4px;bottom:4px;border-radius:10px;transition:transform .5s var(--luncur),width .5s var(--luncur)}
+.segmen button{flex:none;padding:.6rem 1rem;border-radius:10px;font-size:.8125rem;font-weight:650;color:var(--color-slate-600);cursor:pointer;white-space:nowrap}
+.segmen button[aria-pressed=true]{color:#fff}
+@media (hover:hover){.segmen button[aria-pressed=false]:hover{color:var(--color-slate-900);background:var(--color-slate-100)}}
+.segmen .bil{margin-left:.5rem;padding:.1rem .4rem;border-radius:99px;background:#FFC928;color:var(--color-slate-950);font-size:.6875rem}
+.bawah-tanda{position:absolute;left:0;top:0;width:20%;display:flex;justify-content:center;transition:transform .5s var(--luncur)}
+.bawah-tanda i{width:52px;height:32px;border-radius:12px;background:var(--color-blue-600)}
+
+/* bar, tanda hadir, rangka */
+.bar{height:100%;border-radius:inherit;transform-origin:left;transition:transform .6s var(--ease)}
+.tanda[data-v=true]{animation:tanda-a .4s var(--spring)}.tanda[data-v=false]{animation:tanda-b .4s var(--spring)}
+@keyframes tanda-a{40%{transform:scale(1.08)}}@keyframes tanda-b{40%{transform:scale(1.08)}}
+.rangka{height:84px;border-radius:18px;background:#fff;border:1px solid var(--color-slate-200);padding:20px;animation:rangka 1.4s ease-in-out infinite}
+.rangka i{display:block;height:12px;width:58%;border-radius:6px;background:var(--color-slate-200)}.rangka i+i{width:32%;margin-top:14px;background:var(--color-slate-100)}
+@keyframes rangka{50%{opacity:.5}}
+.muat-bar{display:block;width:180px;height:3px;margin:14px auto;border-radius:3px;background:rgb(255 255 255/.18);overflow:hidden}
+.muat-bar::after{content:"";display:block;height:100%;width:45%;border-radius:3px;background:#FFC928;animation:muat 1.3s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes muat{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
+.tukar{animation:tukar .5s var(--ease) backwards}
+@keyframes tukar{from{opacity:0;transform:translateY(12px)}}
+
+/* banner: gambar didedahkan seperti dakwat merebak */
+.hero-foto{animation:dedah 1.5s var(--ease) both}
+@keyframes dedah{from{clip-path:circle(0% at 82% 45%)}to{clip-path:circle(140% at 82% 45%)}}
+.hero-lapis{background:linear-gradient(0deg,rgb(8 32 54/.92),transparent 46%),linear-gradient(90deg,#082036 33%,rgb(8 32 54/.7) 55%,rgb(8 32 54/.08))}
+.masuk-lapis{background:linear-gradient(0deg,#082036 6%,rgb(8 32 54/.72) 42%,rgb(8 32 54/.12))}
+@media (max-width:767px){.hero-lapis{background:linear-gradient(0deg,#082036 28%,rgb(8 32 54/.74) 70%,rgb(8 32 54/.45))}}
+.angka-kotak{gap:1px;background:var(--color-slate-200)!important}.angka{background:#fff}
 
 /* masuk bertingkat */
-@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
-.stagger>*:not([role=dialog]){animation:rise .65s var(--ease) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.stagger>*:not([role=dialog]){animation:rise .55s var(--ease) backwards}
 .stagger>*:nth-child(2){animation-delay:70ms}.stagger>*:nth-child(3){animation-delay:140ms}.stagger>*:nth-child(4){animation-delay:200ms}
 .stagger>*:nth-child(5){animation-delay:255ms}.stagger>*:nth-child(6){animation-delay:305ms}.stagger>*:nth-child(7){animation-delay:350ms}
 .stagger>*:nth-child(8){animation-delay:390ms}.stagger>*:nth-child(9){animation-delay:425ms}.stagger>*:nth-child(10){animation-delay:455ms}
@@ -30,7 +85,7 @@ input:focus-visible,select:focus-visible{outline:none;border-color:#2563eb;box-s
 ::view-transition-new(page){animation:none}
 ::view-transition-old(navpill),::view-transition-new(navpill){height:100%}
 ::view-transition-group(navpill){animation-duration:.42s;animation-timing-function:var(--spring)}
-@keyframes leave{to{opacity:0;transform:translateY(-12px);filter:blur(5px)}}
+@keyframes leave{to{opacity:0;transform:translateY(-8px)}}
 
 /* menu, popup, pemberitahuan */
 .scrim{animation:fade .3s ease both}.drawer{animation:slide-in .42s var(--ease) both}
@@ -70,8 +125,8 @@ input:focus-visible,select:focus-visible{outline:none;border-color:#2563eb;box-s
 .hh-out .hh-k{animation:hh-fade .3s ease reverse both}
 .hh-bar{transform-origin:left;animation:hh-bar .8s .25s cubic-bezier(.7,0,.2,1) both}
 .hh-shine{position:absolute;top:0;bottom:0;width:35%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);animation:hh-shine 1.3s .15s ease-in-out both;pointer-events:none}
-@keyframes hh-in{from{opacity:0;transform:translateY(70%) rotateX(-85deg);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
-@keyframes hh-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-60%) rotateX(70deg);filter:blur(5px)}}
+@keyframes hh-in{from{opacity:0;transform:translateY(70%) rotateX(-70deg)}to{opacity:1;transform:none}}
+@keyframes hh-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-60%) rotateX(60deg)}}
 @keyframes hh-fade{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 @keyframes hh-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes hh-shine{from{left:-40%}to{left:120%}}

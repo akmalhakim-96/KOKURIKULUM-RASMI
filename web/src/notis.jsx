@@ -50,7 +50,7 @@ export function Notis({kunci,emel,st,setSt,tutup}){
  const hidup=st==='hidup';
  return <dialog ref={ref} onCancel={e=>{e.preventDefault();tutup()}} aria-labelledby="notis-tajuk" className="m-auto w-[calc(100%-2rem)] max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl p-5 md:p-6 bg-white text-slate-900 shadow-2xl backdrop:bg-slate-950/60">
   <div className="space-y-4">
-  <div className="flex items-start gap-3"><div className="w-11 h-11 shrink-0 rounded-2xl bg-[#FACC15] flex items-center justify-center"><BellRing className="w-5 h-5"/></div>
+  <div className="flex items-start gap-3"><div className="w-11 h-11 shrink-0 rounded-2xl bg-[#FFC928] flex items-center justify-center"><BellRing className="w-5 h-5"/></div>
    <h2 id="notis-tajuk" className="mr-auto self-center text-lg font-black leading-tight">{hidup?'Notifikasi sudah dipasang':'Pasang notifikasi'}</h2>
    <button aria-label="Tutup" onClick={tutup} className="p-2 rounded-xl border border-slate-200 cursor-pointer"><X className="w-4 h-4"/></button></div>
   {!hidup&&<><p className="text-sm text-slate-700">Supaya cikgu tidak terlepas aktiviti kokurikulum, telefon ini akan berbunyi:</p>
