@@ -1,4 +1,10 @@
-import {useRef,useState,useLayoutEffect} from 'react';
+import {useRef,useState,useEffect,useLayoutEffect} from 'react';
+import {ambil} from './api.js';
+
+/** [data, ralat]. Data yang pernah dibuka terus keluar; yang baharu menggantikannya bila siap. */
+export function useSenarai(aksi,data){const k=JSON.stringify(data||{}),[s,setS]=useState({}),kini=s.k===k?s:{};
+ useEffect(()=>{let on=true;const r=ambil(aksi,data);if(r.ada)setS({k,x:r.ada});r.baru.then(x=>on&&setS({k,x})).catch(e=>on&&!r.ada&&setS({k,err:e.message}));return()=>{on=false}},[aksi,k]);
+ return [kini.x||null,kini.err||'']}
 
 /* Tinta: dakwat merebak dari titik sentuhan pada setiap butang */
 const tenang=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;

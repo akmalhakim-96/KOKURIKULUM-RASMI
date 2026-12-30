@@ -56,6 +56,14 @@ Setiap 10 minit `semakKemasKini` membaca Kod.gs dari branch `main`. Kod baharu d
 - **Sesiapa yang boleh menulis ke `main` mengawal sistem ini.** Hadkan akses GitHub dan guna 2FA.
 - Pemuat.gs perlu ditampal semula hanya jika Kod.gs memerlukan servis Google, jadual masa atau fungsi editor baharu. `ujian/pemuat.cjs` akan gagal jika servis atau jadual masa tertinggal.
 
+## Mod ujian dan rasmi
+
+Admin > Mod sistem (selepas kata laluan webmaster), atau `gunaRasmi` / `gunaUjian` dalam Apps Script. Mod ujian membenarkan tarikh akan datang ditanda.
+
+## Simpanan sementara
+
+Senarai guru 2 minit; Penasihat & Murid dan Senarai Kokurikulum 20 minit, disegarkan oleh `tiapMasa_` setiap 10 minit (6 pagi hingga 10 malam) dan dikosongkan apabila pendaftaran berubah melalui web.
+
 ## Senarai Kokurikulum
 
 Kategori > kumpulan > murid. Semua guru nampak nama; kehadiran hanya untuk penasihat kumpulan itu dan admin. Tema rumah sukan (4 Jewels) sama seperti web Hari Sukan.
