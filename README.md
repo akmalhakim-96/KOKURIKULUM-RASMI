@@ -6,6 +6,7 @@ Repo ini dahulunya bernama `PAJSK2027new`.
 - `docs/` web yang dihos oleh GitHub Pages (hasil binaan, jangan sunting kecuali `config.js`)
 - `web/` kod sumber web (React + Vite). Bina: `cd web && npm install && npm run build`
 - `apps-script/Kod.gs` penghubung ke Google Sheet
+- `apps-script/Pemuat.gs` satu-satunya kod yang ditampal dalam Apps Script; ia memuatkan Kod.gs dari GitHub
 - `ujian/` simulator Apps Script untuk ujian tempatan. Jalankan: `deno run -A ujian/telegram.cjs` (termasuk ujian rekod)
 
 Tanpa Node: `cd web && deno install --node-modules-dir=auto && deno run -A npm:vite@6 build`
@@ -19,7 +20,7 @@ Repo ini tidak mengandungi data murid atau guru.
 Guru diingatkan 2 hari sebelum aktiviti dan pada hari aktiviti, berdasarkan takwim dan senarai guru.
 Notifikasi guna Web Push: berbunyi walaupun web ditutup, selepas guru membenarkannya (popup selepas log masuk).
 
-1. Salin `apps-script/Kod.gs` dan `apps-script/appsscript.json` ke projek Apps Script, kemudian simpan.
+1. Salin `apps-script/Pemuat.gs` dan `apps-script/appsscript.json` ke projek Apps Script, kemudian simpan.
 2. Jalankan `cubaPeringatan` dan benarkan akses. Satu contoh dihantar kepada admin sahaja.
 3. Jalankan `pasangPeringatan` untuk menghidupkan (setiap hari, 7 hingga 8 pagi). Kunci notifikasi dijana di sini. `hentiPeringatan` untuk mematikan.
 4. Deploy > Manage deployments > Edit > New version > Deploy. Jangan guna New deployment kerana URL akan berubah.
@@ -47,6 +48,13 @@ Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam laju
 - Murid yang belum ada dalam sheet Hari Sukan: HRT atau admin tambah dalam Daftar Murid > Ikut kelas. Disimpan dalam tab MURID TAMBAHAN di DATABASE; rekod Hari Sukan digunakan bila nama itu muncul di sana.
 - Rumah Sukan: ketua rumah (jadual RUMAH / KETUA dalam sheet Hari Sukan, atau lajur `KETUA RUMAH SUKAN` dalam senarai guru) dan admin. Rumah ikut tab MERAH, BIRU, KUNING, HIJAU dalam sheet Hari Sukan; murid baharu di situ terus masuk. Kehadiran disimpan dalam tab KEHADIRAN RUMAH (DATABASE) dan ditulis dalam tab sukan murid sebaik dia didaftarkan atau bertukar sukan.
 - Ujian: `node ujian/daftar.cjs`
+
+## Kemas kini automatik
+
+Setiap 10 minit `semakKemasKini` membaca Kod.gs dari branch `main`. Kod baharu diuji dengan data sebenar (`ujiKod_`, baca sahaja), kemudian disimpan dalam Script properties dan terus digunakan. Kod yang gagal tidak dipasang; selepas tiga kegagalan admin dimaklumkan melalui Telegram. Untuk undur, kembalikan Kod.gs lama di `main`. Versi yang sedang digunakan: buka `/exec`, lihat `versi` (10 aksara pertama SHA-256 Kod.gs).
+
+- **Sesiapa yang boleh menulis ke `main` mengawal sistem ini.** Hadkan akses GitHub dan guna 2FA.
+- Pemuat.gs perlu ditampal semula hanya jika Kod.gs memerlukan servis Google, jadual masa atau fungsi editor baharu. `ujian/pemuat.cjs` akan gagal jika servis atau jadual masa tertinggal.
 
 ## Senarai Kokurikulum
 

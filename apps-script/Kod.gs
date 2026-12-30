@@ -1540,6 +1540,16 @@ function notisPeringatan_(g) {
   });
 }
 
+/* ---------- untuk Pemuat.gs (kemas kini automatik dari GitHub) ---------- */
+/** Dijalankan oleh kod baharu sebelum ia dipasang. BACA SAHAJA: jangan tulis apa-apa ke Sheet di sini. */
+function ujiKod_() {
+  var c = CacheService.getScriptCache(); c.removeAll(['induk3', 'takwim', 'murid:n']);
+  var baik = senaraiGuru_().length > 0 && Array.isArray(bacaTakwim_()) && induk_().length > 0 && Array.isArray(semuaMurid_()) && typeof bacaTetapan_() === 'object';
+  c.removeAll(['induk3', 'takwim', 'murid:n']); // jangan tinggalkan cache dalam bentuk baharu untuk kod lama
+  return baik;
+}
+function maklumAdmin_(teks) { if (sifat_('TELEGRAM_TOKEN') && sifat_('TELEGRAM_CHAT')) tg_('sendMessage', { chat_id: sifat_('TELEGRAM_CHAT'), text: String(teks).slice(0, 1000) }); }
+
 /* ---------- jalankan sendiri dalam Apps Script ---------- */
 /** Cipta fail DATABASE, tab rekod dan folder dokumen jika belum ada. Selamat dijalankan semula. Tiada sheet disalin. */
 function pasang() {
