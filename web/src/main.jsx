@@ -1,11 +1,12 @@
 import {useState,useEffect,useRef} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
-import {LayoutDashboard,CalendarDays,ClipboardCheck,Menu,Bell,MapPin,Clock,Flame,Users,Zap,CheckCircle2,CircleDashed,Save,ArrowRight,Lock,Trash2,RefreshCw,LogOut,Award} from 'lucide-react';
+import {LayoutDashboard,CalendarDays,ClipboardCheck,Menu,Bell,MapPin,Clock,Flame,Users,Zap,CheckCircle2,CircleDashed,Save,ArrowRight,Lock,Trash2,RefreshCw,LogOut,Award,UserPlus,Flag} from 'lucide-react';
 import banner from './banner.jpg';
 import './gaya.css';
 import {BLN,HARI,tkh,papar,card,Kosong,Ralat} from './bantu.jsx';
 import Rekod from './rekod.jsx';
+import {DaftarMurid,RumahSukan} from './daftar.jsx';
 import {Notis,ButangNotis,keadaan,segarkanNotis} from './notis.jsx';
 import {api,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat} from './api.js';
 
@@ -203,7 +204,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const item=(id,l,I)=> <button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)} className={'relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] text-left cursor-pointer '+(tab===id?'text-slate-950 font-black':'text-slate-300 hover:bg-white/10 hover:pl-5 font-medium')}>{tab===id&&<span className="pill bg-[#FACC15]"/>}<I className="relative w-4 h-4"/><span className="relative">{l}</span></button>;
  const side=<div className="h-full w-72 bg-[#0B1528] text-white flex flex-col">
   <div className="p-5 border-b border-slate-800 flex items-center gap-3"><Logo/><div><div className="font-black text-sm uppercase">{CFG.nama}</div><div className="text-[11px] text-blue-300 font-bold tracking-widest">{CFG.kod}</div></div></div>
-  <nav className="p-3 space-y-1"><div className="px-3 py-2 text-[10px] font-extrabold tracking-widest text-slate-400">MENU UTAMA</div>{NAV.map(x=>item(...x))}</nav>
+  <nav className="p-3 space-y-1"><div className="px-3 py-2 text-[10px] font-extrabold tracking-widest text-slate-400">MENU UTAMA</div>{NAV.map(x=>item(...x))}{d.kumpulan.length>0&&item('daftar','Daftar Murid',UserPlus)}{d.guru.rumah?.length>0&&item('rumah','Rumah Sukan',Flag)}</nav>
   <div className="mt-auto p-3 border-t border-slate-800 space-y-1">{d.guru.admin&&item('admin','Admin',Lock)}<button onClick={keluar} className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] text-left text-slate-300 hover:bg-white/10 font-medium cursor-pointer"><LogOut className="w-4 h-4"/>Log keluar</button></div></div>;
  return <div className="min-h-screen flex">
   <aside className="hidden lg:block sticky top-0 h-screen shrink-0">{side}</aside>
@@ -219,7 +220,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
    </header>
    {d.mod==='UJIAN'&&<div className="bg-[#FACC15] text-slate-950 text-[11px] font-black text-center px-3 py-1.5">MOD UJIAN: tarikh akan datang boleh ditanda. Padam rekod ujian selepas mencuba.</div>}
    <main className="vt-page max-w-[1280px] mx-auto px-3.5 md:px-8 py-4 md:py-6 pb-28 md:pb-10">
-    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='admin'&&d.guru.admin&&<Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>}
+    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>}
    </main></div>
   {notis&&<Notis kunci={d.notis} emel={d.guru.emel} st={stNotis} setSt={setStNotis} tutup={()=>setNotis(false)}/>}
   {toast&&<div className="fixed z-50 bottom-24 md:bottom-6 inset-x-4 md:left-auto md:w-96"><Ralat>{toast}</Ralat></div>}
