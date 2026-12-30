@@ -8,7 +8,7 @@ class Range{constructor(s,r,c,n=1,m=1){Object.assign(this,{s,r,c,n,m})}
  setValue(v){return this.each((r,c)=>this.s.set(r,c,v))}
  setValues(v){if(v.length!==this.n||v.some(r=>r.length!==this.m))throw Error('dimension');return this.each((r,c,i,j)=>this.s.set(r,c,v[i][j]))}
  setFormula(v){return this.setValue(v)} setNumberFormat(){return this} setFontWeight(){return this} clearContent(){return this.setValue('')}}
-class Sheet{constructor(n,d){this.n=n;this.d=d;this.mc=30;this.mr=100}
+class Sheet{constructor(n,d){this.n=n;this.d=d;this.mc=30;this.mr=Math.max(100,d.length)}
  get(r,c){const v=this.d[r]?.[c]??'';if(typeof v==='string'&&v.startsWith('=COUNTIF')){const [,a,b]=v.match(/\(([A-Z]+)\d+:([A-Z]+)/),x=l=>l.charCodeAt(0)-65;let n=0;for(let i=x(a);i<=x(b);i++)n+=this.d[r][i]==='/';return n}return v}
  set(r,c,v){(this.d[r]??=[])[c]=v}
  getName(){return this.n} setName(n){this.n=n;return this} isSheetHidden(){return false}
