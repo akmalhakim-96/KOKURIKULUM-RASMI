@@ -557,7 +557,7 @@ function induk_() {
   var cache = CacheService.getScriptCache(), c = cache.get('induk'); if (c) return JSON.parse(c);
   var sh = SpreadsheetApp.openById(RUMAH_ID).getSheetByName('SEMUA MURID'); if (!sh) throw ralat_('Tab SEMUA MURID tiada dalam sheet RUMAH SUKAN 2027.');
   var v = sh.getDataRange().getDisplayValues(), h = v[0].map(kemas_), cari = function (x) { return h.filter(function (t) { return t.indexOf(x) === 0; })[0]; };
-  var i = { nama: h.indexOf('NAMA'), kelas: h.indexOf(cari('KELAS')), rumah: h.indexOf(cari('RUMAH 2027')) };
+  var i = { nama: h.indexOf('NAMA'), kelas: h.indexOf(cari('KELAS')), rumah: h.indexOf(cari('RUMAH 2027')), kategori: h.indexOf('KATEGORI') };
   if (i.nama < 0 || i.kelas < 0 || i.rumah < 0) throw ralat_('Sheet RUMAH SUKAN 2027 mesti ada lajur NAMA, KELAS (2027) dan RUMAH 2027.');
   var kod = {}, m = SpreadsheetApp.openById(IBUBAPA_ID).getSheetByName('MURID');
   if (m && m.getLastRow() > 1) {
@@ -567,7 +567,9 @@ function induk_() {
   }
   var sudah = {}, hasil = [];
   v.slice(1).forEach(function (x) {
-    var nama = kemas_(x[i.nama]), kelas = kemas_(x[i.kelas]), q = kunciNama_(nama), rumah = kemas_(x[i.rumah]); if (!q || !kelas) return;
+    var nama = kemas_(x[i.nama]), kelas = kemas_(x[i.kelas]), q = kunciNama_(nama), rumah = kemas_(x[i.rumah]), menengah = i.kategori >= 0 && /^SECONDARY/.test(kemas_(x[i.kategori])); if (!q || !kelas) return;
+    // Koko bermula Tahun 4. LT hingga Tahun 3 tidak terlibat.
+    if (!menengah && !(Number(pecahKelas_(kelas)[0]) >= 4)) return;
     var kunci = sudah[q] ? q + kunci_(kelas) : q; if (sudah[kunci]) return; sudah[kunci] = true;
     hasil.push({ id: kunci, kod: kod[q] || '', nama: nama, kelas: kelas, rumah: NAMA_RUMAH.indexOf(rumah) >= 0 ? rumah : '' });
   });
@@ -766,7 +768,7 @@ function sijilSukan_(d) {
     var program = teks_(s.program, 80), acara = teks_(s.acara, 80), kunciNama = kunciNama_(s.nama);
     if (!program || !acara || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.tarikh))) return tolak('Program, acara dan tarikh (YYYY-MM-DD) wajib.');
     var jumpa = induk.filter(function (m) { return s.idMurid ? m.kod === kemas_(s.idMurid) : kunciNama_(m.nama) === kunciNama && samaKelas_(m.kelas, s.kelas); });
-    if (jumpa.length !== 1) return tolak(jumpa.length ? 'Lebih daripada seorang murid sepadan. Hantar idMurid.' : 'Murid tiada dalam sheet RUMAH SUKAN 2027. Semak nama dan kelas.');
+    if (jumpa.length !== 1) return tolak(jumpa.length ? 'Lebih daripada seorang murid sepadan. Hantar idMurid.' : 'Murid tiada dalam senarai koko (Tahun 4 hingga Tingkatan 5). Semak nama dan kelas.');
     if (s.idMurid && s.nama && kunciNama_(jumpa[0].nama) !== kunciNama) return tolak('ID murid tidak sepadan dengan nama.');
     var fail = null; if (s.pdf) try { if (s.pdf.length > 7 * 1024 * 1024) throw ralat_('Sijil melebihi 5 MB.'); fail = fail_({ jenis: 'Sijil pencapaian', nama: 'Sijil ' + acara, data: s.pdf }); } catch (x) { return tolak(x.awam ? x.message : 'PDF tidak sah.'); }
     dalam[s.rujukan] = true;
