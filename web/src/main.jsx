@@ -6,6 +6,7 @@ import banner from './banner.jpg';
 import './gaya.css';
 import {BLN,HARI,tkh,papar,card,Kosong,Ralat} from './bantu.jsx';
 import Rekod from './rekod.jsx';
+import {Notis,ButangNotis,keadaan,segarkanNotis} from './notis.jsx';
 import {api,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat} from './api.js';
 
 /* ---------- bantu ---------- */
@@ -35,7 +36,7 @@ function Hero({nama}){
   return()=>{clearTimeout(a);clearTimeout(b)}},[i,run]);
  const replay=()=>{setOut(false);setI(0);setRun(run+1)};
  const pecah=s=>s.split(/\s+/).filter(Boolean),hai=['Selamat datang',pecah(nama).map((w,k)=>[w,k>0])];
- const [kicker,words]=[hai,['Pentaksiran Aktiviti Jasmani, Sukan dan Kokurikulum',[['PAJSK'],[CFG.tahun,1]]],['Sistem Kokurikulum',pecah(CFG.nama).map(w=>[w])],hai][i];let n=0;
+ const [kicker,words]=[hai,['Unit Beruniform, Sukan, Kelab dan PAJSK',[['Kokurikulum'],[CFG.tahun,1]]],['Sistem Kokurikulum',pecah(CFG.nama).map(w=>[w])],hai][i];let n=0;
  return <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#1D4ED8] p-4 md:p-10 text-white">
  <div className="absolute inset-y-0 right-0 w-1/2 overflow-hidden opacity-30 md:opacity-80"><img src={CFG.gambar||banner} alt="" className="w-full h-full object-cover kenburns"/><div className="absolute inset-0 bg-gradient-to-r from-[#1E3A8A] to-transparent"/></div>
  <span key={'s'+i+run} className="hh-shine"/>
@@ -168,7 +169,7 @@ function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[
  return <div className="relative overflow-hidden min-h-screen bg-[#0B1528] flex flex-col items-center justify-center p-4">
  <span className="aurora w-80 h-80 bg-blue-600 -top-20 -left-20"/><span className="aurora w-72 h-72 bg-[#FACC15] opacity-25! -bottom-24 -right-16" style={{animationDelay:'-6s'}}/>
  <div className="stagger relative w-full max-w-sm bg-white rounded-3xl p-6 text-center space-y-4 shadow-2xl"><div className="flex justify-center"><div className="float"><Logo/></div></div>
-  <div><div className="text-[10px] font-black tracking-widest text-blue-600 uppercase">{CFG.nama}</div><h1 className="text-lg font-black text-slate-900">PAJSK {CFG.tahun}</h1><p className="text-xs text-slate-500 mt-1">Untuk cikgu. Guna emel sekolah, tiada kata laluan baru.</p></div>
+  <div><div className="text-[10px] font-black tracking-widest text-blue-600 uppercase">{CFG.nama}</div><h1 className="text-lg font-black text-slate-900">Kokurikulum {CFG.tahun}</h1><p className="text-xs text-slate-500 mt-1">Untuk cikgu. Guna emel sekolah, tiada kata laluan baru.</p></div>
   {sedia?<div className="min-h-[44px] flex justify-center"><div ref={ref} className={sibuk?'hidden':''}/>{sibuk&&<p role="status" className="text-sm font-black text-blue-700 flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin"/>Mengenal pasti cikgu…</p>}</div>:<p className="text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sistem belum disambungkan. Isi API_URL dan CLIENT_ID dalam config.js.</p>}
   {err&&<Ralat>{err}</Ralat>}
   <p className="text-[11px] text-slate-500">Hanya emel @sekolahtinta.edu.my yang ada ID dalam senarai guru boleh masuk.</p></div></div>}
@@ -177,15 +178,19 @@ function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[
 function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,setMula]=useState(adaSesi()),[gagal,setGagal]=useState(''),[segar,setSegar]=useState(false);
  const [tab,setTab]=useState('utama'),[drawer,setDrawer]=useState(false),[bell,setBell]=useState(false),[pilih,setPilih]=useState({}),[draf,setDraf]=useState({});
  const [cfg,setCfgState]=useState(CFG),[admin,setAdmin]=useState(false);
+ const [notis,setNotis]=useState(false),[stNotis,setStNotis]=useState('');
  const [drawerOn,drawerOut]=usePresence(drawer),[bellOn,bellOut]=usePresence(bell,200);
  CFG=cfg;
- const setCfg=v=>{const g=gabung(v);CFG=g;setCfgState(g);document.title='PAJSK '+g.tahun+' | '+g.nama;try{localStorage.setItem('pajsk-tetapan',JSON.stringify(g))}catch{}};
+ const setCfg=v=>{const g=gabung(v);CFG=g;setCfgState(g);document.title='Kokurikulum '+g.tahun+' | '+g.nama;try{localStorage.setItem('pajsk-tetapan',JSON.stringify(g))}catch{}};
  const muat=async()=>{const x=await api('mula');vt(()=>{setD(x);setMula(false);setGagal('')})};
  const cuba=()=>{setGagal('');setMula(true);muat().catch(e=>{if(e.kod!=='SESI')setGagal(e.message)})};
  const segarkan=async()=>{setSegar(true);try{await muat()}catch(e){if(e.kod!=='SESI')alertMsg(e.message)}finally{setSegar(false)}};
  const [toast,setToast]=useState('');const alertMsg=m=>{setToast(m);setTimeout(()=>setToast(''),5000)};
  const bersih=()=>{introSeen=false;setSesi(null);setD(null);setMula(false);setAdmin(false);setDraf({});setPilih({});setTab('utama');setBell(false);setDrawer(false)};
  useEffect(()=>{bilaTamat(m=>{setNota(m);vt(bersih)});if(sedia)api('tetapan').then(setCfg).catch(()=>{});if(adaSesi()&&sedia)cuba();else setMula(false)},[]);
+ // Selepas log masuk: minta pasang notifikasi jika peranti ini belum memasangnya
+ const emelNotis=d?.notis?d.guru.emel:'';
+ useEffect(()=>{setNotis(false);if(!emelNotis)return;let on=true;keadaan(emelNotis).then(x=>{if(!on)return;setStNotis(x);if(x==='hidup')segarkanNotis().catch(()=>{});else setNotis(true)});return()=>{on=false}},[emelNotis]);
  const belumSimpan=Object.keys(draf).length>0;
  useEffect(()=>{if(!belumSimpan)return;const f=e=>e.preventDefault();addEventListener('beforeunload',f);return()=>removeEventListener('beforeunload',f)},[belumSimpan]);
  const go=t=>vt(()=>{setTab(t);setDrawer(false);setBell(false);window.scrollTo({top:0,behavior:'instant'})});
@@ -210,12 +215,13 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
     <button aria-label="Muat semula data" disabled={segar} onClick={segarkan} className="p-2 rounded-2xl border border-slate-200 cursor-pointer"><RefreshCw className={'w-4 h-4 '+(segar?'animate-spin':'')}/></button>
     <button aria-label="Pemberitahuan" aria-expanded={bell} onClick={()=>setBell(!bell)} className="relative p-2 rounded-2xl border border-slate-200 cursor-pointer"><Bell className={'w-4 h-4 '+(lagi.length?'ring-bell':'')}/>{lagi.length>0&&<span className="dot absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500"/>}</button>
     <div aria-hidden="true" className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0">{awal}</div>
-    {bellOn&&<div className={(bellOut?'closing ':'')+"pop absolute right-3 top-14 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3.5 text-xs space-y-1.5"}><b className="block">Pemberitahuan</b>{lagi.length>0&&<p className="text-rose-700 font-bold">{lagi.length} perjumpaan belum ditanda.</p>}{next&&<p className="text-slate-600">Seterusnya: {next.k.nama}, minggu {next.j.minggu}, {papar(next.j.tarikh)}{next.j.jenis==='R'?' (rumah sukan)':next.j.tempat?' di '+next.j.tempat:''}.</p>}{!lagi.length&&!next&&<p className="text-slate-600">Tiada pemberitahuan.</p>}</div>}
+    {bellOn&&<div className={(bellOut?'closing ':'')+"pop absolute right-3 top-14 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3.5 text-xs space-y-1.5"}><b className="block">Pemberitahuan</b>{lagi.length>0&&<p className="text-rose-700 font-bold">{lagi.length} perjumpaan belum ditanda.</p>}{next&&<p className="text-slate-600">Seterusnya: {next.k.nama}, minggu {next.j.minggu}, {papar(next.j.tarikh)}{next.j.jenis==='R'?' (rumah sukan)':next.j.tempat?' di '+next.j.tempat:''}.</p>}{!lagi.length&&!next&&<p className="text-slate-600">Tiada pemberitahuan.</p>}{d.notis&&<ButangNotis st={stNotis} buka={()=>{setBell(false);setNotis(true)}}/>}</div>}
    </header>
    {d.mod==='UJIAN'&&<div className="bg-[#FACC15] text-slate-950 text-[11px] font-black text-center px-3 py-1.5">MOD UJIAN: tarikh akan datang boleh ditanda. Padam rekod ujian selepas mencuba.</div>}
    <main className="vt-page max-w-[1280px] mx-auto px-3.5 md:px-8 py-4 md:py-6 pb-28 md:pb-10">
     {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='admin'&&d.guru.admin&&<Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>}
    </main></div>
+  {notis&&<Notis kunci={d.notis} emel={d.guru.emel} st={stNotis} setSt={setStNotis} tutup={()=>setNotis(false)}/>}
   {toast&&<div className="fixed z-50 bottom-24 md:bottom-6 inset-x-4 md:left-auto md:w-96"><Ralat>{toast}</Ralat></div>}
   <nav className="vt-bar md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 flex px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))]">{[...NAV,['more','Lagi',Menu]].map(([id,l,I])=><button key={id} onClick={()=>id==='more'?setDrawer(true):go(id)} className="flex-1 flex flex-col items-center cursor-pointer"><span key={String(tab===id)} className={(tab===id?'bump ':'')+'p-1.5 rounded-xl '+(tab===id?'bg-blue-50 text-blue-600':'text-slate-400')}><I className="w-5 h-5"/></span><span className={'text-[10px] '+(tab===id?'font-black text-blue-900':'font-semibold text-slate-500')}>{l}</span></button>)}</nav>
  </div>}
