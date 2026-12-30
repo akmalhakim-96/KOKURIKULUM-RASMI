@@ -8,6 +8,8 @@
  *   ADMIN_PASSWORD  kata laluan webmaster (jangan tulis dalam kod ini)
  *   TELEGRAM_TOKEN  token bot daripada @BotFather (jangan tulis dalam kod ini)
  * Kemudian jalankan fungsi pasang() sekali.
+ *
+ * Fail ini TIDAK ditampal dalam Apps Script. Pemuat.gs membacanya dari branch main setiap 10 minit, mengujinya dan memasangnya sendiri.
  */
 var RASMI = {
   'Unit Beruniform': '12LzWySWQpxm0UENpwhAVO3DY1t7a6DzyGnXo09dtSWM',
