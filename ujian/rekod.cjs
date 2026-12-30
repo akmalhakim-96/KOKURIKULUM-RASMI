@@ -4,7 +4,7 @@ const kepala=['BIL','ID MURID','NAMA','KELAS','PERINGKAT',...Array.from({length:
 const tab=m=>[['X'],[],[],kepala,...m.map((x,i)=>[i+1,...x])];
 const A=['T1','MURID SATU','4 MOTI'],B=['T2','MURID DUA','5 GIGIH'],C=['T3','MURID TIGA','4 MOTI'];
 const U='12LzWySWQpxm0UENpwhAVO3DY1t7a6DzyGnXo09dtSWM',S='1iDoHZ-GSucI1XaThqFUZz-KFt1U-ieNiJMtEdhgWdY4',K='12YH_0iA-ulQfyaiLdlyE8mPZdTQoz5FWXZYfvSm-_Kw',T='1-XYs2T8NJGxcAZDhicCbtZCvKW3WG4ho0nrXNw40cFE',L='1NMPBEuAscOzzsoc_UaHflJZyATlDOSGq3KwhZSH1cvA';
-const fail={'19F_10i0rkYUtcHAyV4k0dAaYu9PTUt7XEq0QSo_XH1c':{PENCAPAIAN:[['ID BUKTI','SUMBER','STATUS SEMAKAN','NAMA PROGRAM','NAMA MURID','KELAS']]},[U]:{'PENGAKAP MUDA':tab([A]),BSMM:tab([B])},[S]:{BADMINTON:tab([A,C])},[K]:{'KELAB MEDIA':tab([B])},[T]:{X:[['MINGGU','TARIKH','KATEGORI KOKURIKULUM','NAMA UNIT KOKURIKULUM','TEMPAT']]},
+const fail={'1SbzECr_Wxs4NuajJ2S3Nm7702mPiMrv6usM7wb_0mwo':{'SEMUA MURID':[['NAMA','KELAS (2027)','RUMAH 2027']]},'19F_10i0rkYUtcHAyV4k0dAaYu9PTUt7XEq0QSo_XH1c':{PENCAPAIAN:[['ID BUKTI','SUMBER','STATUS SEMAKAN','NAMA PROGRAM','NAMA MURID','KELAS']]},[U]:{'PENGAKAP MUDA':tab([A]),BSMM:tab([B])},[S]:{BADMINTON:tab([A,C])},[K]:{'KELAB MEDIA':tab([B])},[T]:{X:[['MINGGU','TARIKH','KATEGORI KOKURIKULUM','NAMA UNIT KOKURIKULUM','TEMPAT']]},
  [L]:{X:[['ID GURU','NAMA GURU','EMEL','UNIT BERUNIFORM','SUKAN & PERMAINAN','KELAB & PERSATUAN'],['1','ADMIN','admin@x','','',''],['2','CIKGU P','p@x','PENGAKAP MUDA','',''],['3','CIKGU B','b@x','BSMM','','']]}};
 const props={ADMIN_EMEL:'admin@x',CLIENT_ID:'c',ADMIN_PASSWORD:'z'},G=buat(fail,props);
 for(const n of ['admin','p','b'])G.cache.set('sesi:'+n,n+'@x');

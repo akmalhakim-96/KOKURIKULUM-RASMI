@@ -39,7 +39,13 @@ Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam laju
 
 ## Daftar murid dan rumah sukan
 
-- Daftar Murid > Ikut kelas: HRT (lajur `KELAS HRT`) untuk kelasnya, admin untuk semua. Unit, sukan, kelab dan rumah dipilih sekali.
+- Daftar Murid > Ikut kelas: HRT (lajur `KELAS HRT`) untuk kelasnya, admin untuk semua. Unit, sukan dan kelab dipilih sekali.
 - Daftar Murid > Ikut kumpulan: guru penasihat untuk kumpulannya sendiri.
-- Rumah Sukan: ketua rumah (lajur `KETUA RUMAH SUKAN`: MERAH, BIRU, KUNING, HIJAU) dan admin. Kehadiran ditulis dalam tab sukan murid.
-- Senarai nama datang dari tab MURID, sheet PANGKALAN DATA KOKURIKULUM 2027. Ujian: `node ujian/daftar.cjs`
+- Nama, kelas 2027 dan rumah: sheet RUMAH SUKAN 2027 milik Hari Sukan (`RUMAH_ID`), baca sahaja. Rumah dipaparkan, tidak boleh diubah di sini.
+- ID murid: tab MURID, sheet PANGKALAN DATA KOKURIKULUM 2027, dipadan ikut nama. Tiada padanan = ID kosong.
+- Rumah Sukan: ketua rumah (jadual RUMAH / KETUA dalam sheet Hari Sukan, atau lajur `KETUA RUMAH SUKAN` dalam senarai guru) dan admin. Kehadiran ditulis dalam tab sukan murid.
+- Ujian: `node ujian/daftar.cjs`
+
+## Sijil dari web Hari Sukan
+
+Aksi `sijilSukan`, pelayan ke pelayan. Tidak aktif sehingga `pasangSukan()` dijalankan (mencipta `SUKAN_RAHSIA`). Format dalam komen `sijilSukan_`. Ujian: `node ujian/sukan.cjs`

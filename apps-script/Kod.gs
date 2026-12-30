@@ -209,7 +209,7 @@ function mula_(guru) {
       kumpulan.push({ kategori: kat, nama: sh.getName(), jadual: jadual_(takwim, kat, sh.getName()), murid: bacaMurid_(sh).murid });
     });
   });
-  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, hrt: guru.hrt, rumah: guru.admin ? NAMA_RUMAH : guru.rumah }, daftar: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
+  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, hrt: guru.hrt, rumah: rumahGuru_(guru) }, daftar: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
 }
 function sasaran_(guru, d) {
   var ss = SpreadsheetApp.openById(idSheet_(d.kategori)), minggu = Number(d.minggu);
@@ -545,38 +545,73 @@ function pasangRekod_(p) {
 
 /* ---------- daftar murid dan rumah sukan ---------- */
 /*
- * Senarai induk murid: tab MURID dalam sheet PANGKALAN DATA. No. KP tidak pernah dibaca keluar.
- * Kumpulan disimpan dalam sheet pendaftaran; rumah sukan disimpan dalam lajur RUMAH SUKAN tab MURID.
+ * Nama, kelas 2027 dan rumah: sheet RUMAH SUKAN 2027 milik Hari Sukan. BACA SAHAJA, tiada apa-apa ditulis ke situ.
+ * ID murid: tab MURID dalam PANGKALAN DATA, dipadan ikut nama. Kelas di situ kelas 2026, jadi tidak digunakan. No. KP tidak dibaca.
  */
+var RUMAH_ID = '1SbzECr_Wxs4NuajJ2S3Nm7702mPiMrv6usM7wb_0mwo';
 var RUMAH_SUKAN = 'Rumah Sukan', SUKAN = 'Sukan & Permainan';
+/** "ALI B ABU" = "ALI BIN ABU". */
+function kunciNama_(s) { return kemas_(s).split(' ').filter(function (x) { return !/^(BIN|BINTI|BT|BTE|B|BTE\.|BT\.|B\.)$/.test(x); }).join('').replace(/[^A-Z0-9]/g, ''); }
+/** [{id: kunci nama, kod: ID MURID atau '', nama, kelas, rumah}] */
 function induk_() {
-  var sh = SpreadsheetApp.openById(IBUBAPA_ID).getSheetByName('MURID'); if (!sh) throw ralat_('Tab MURID tiada dalam sheet PANGKALAN DATA.');
-  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(kemas_), c = { id: h.indexOf('ID MURID'), nama: h.indexOf('NAMA PENUH'), kelas: h.indexOf('KELAS'), rumah: h.indexOf('RUMAH SUKAN') };
-  if (c.id < 0 || c.nama < 0 || c.kelas < 0 || c.rumah < 0) throw ralat_('Tab MURID mesti ada lajur ID MURID, NAMA PENUH, KELAS dan RUMAH SUKAN.');
-  var n = sh.getLastRow() - 1, baca = function (x) { return n < 1 ? [] : sh.getRange(2, x + 1, n, 1).getDisplayValues().map(function (r) { return r[0].trim(); }); };
-  var id = baca(c.id), nama = baca(c.nama), kelas = baca(c.kelas), rumah = baca(c.rumah), senarai = [];
-  id.forEach(function (x, i) { if (x && nama[i]) senarai.push({ baris: i + 2, id: kemas_(x), nama: kemas_(nama[i]), kelas: kemas_(kelas[i]).replace(/^(YEAR|TAHUN)\s+(?=\d)/, ''), rumah: kemas_(rumah[i]) }); });
-  return { sh: sh, lajurRumah: c.rumah + 1, senarai: senarai };
+  var cache = CacheService.getScriptCache(), c = cache.get('induk'); if (c) return JSON.parse(c);
+  var sh = SpreadsheetApp.openById(RUMAH_ID).getSheetByName('SEMUA MURID'); if (!sh) throw ralat_('Tab SEMUA MURID tiada dalam sheet RUMAH SUKAN 2027.');
+  var v = sh.getDataRange().getDisplayValues(), h = v[0].map(kemas_), cari = function (x) { return h.filter(function (t) { return t.indexOf(x) === 0; })[0]; };
+  var i = { nama: h.indexOf('NAMA'), kelas: h.indexOf(cari('KELAS')), rumah: h.indexOf(cari('RUMAH 2027')) };
+  if (i.nama < 0 || i.kelas < 0 || i.rumah < 0) throw ralat_('Sheet RUMAH SUKAN 2027 mesti ada lajur NAMA, KELAS (2027) dan RUMAH 2027.');
+  var kod = {}, m = SpreadsheetApp.openById(IBUBAPA_ID).getSheetByName('MURID');
+  if (m && m.getLastRow() > 1) {
+    var g = m.getRange(1, 1, 1, m.getLastColumn()).getDisplayValues()[0].map(kemas_), a = g.indexOf('ID MURID'), b = g.indexOf('NAMA PENUH');
+    if (a >= 0 && b >= 0) { var baca = function (x) { return m.getRange(2, x + 1, m.getLastRow() - 1, 1).getDisplayValues(); }, id = baca(a), nm = baca(b);
+      nm.forEach(function (x, n) { var q = kunciNama_(x[0]); if (q && id[n][0].trim()) kod[q] = kod[q] === undefined ? kemas_(id[n][0]) : ''; }); } // nama sama dua kali: jangan teka
+  }
+  var sudah = {}, hasil = [];
+  v.slice(1).forEach(function (x) {
+    var nama = kemas_(x[i.nama]), kelas = kemas_(x[i.kelas]), q = kunciNama_(nama), rumah = kemas_(x[i.rumah]); if (!q || !kelas) return;
+    var kunci = sudah[q] ? q + kunci_(kelas) : q; if (sudah[kunci]) return; sudah[kunci] = true;
+    hasil.push({ id: kunci, kod: kod[q] || '', nama: nama, kelas: kelas, rumah: NAMA_RUMAH.indexOf(rumah) >= 0 ? rumah : '' });
+  });
+  var teks = JSON.stringify(hasil); if (teks.length < 95000) cache.put('induk', teks, 300);
+  return hasil;
 }
+/** Ketua rumah: lajur KETUA RUMAH SUKAN dalam senarai guru, atau jadual RUMAH / KETUA dalam sheet Hari Sukan. */
+function rumahGuru_(guru) {
+  if (guru.admin) return NAMA_RUMAH;
+  if (guru.rumah.length) return guru.rumah;
+  var cache = CacheService.getScriptCache(), c = cache.get('ketua'), ketua = {};
+  if (c) ketua = JSON.parse(c); else {
+    try {
+      var sh = SpreadsheetApp.openById(RUMAH_ID).getSheetByName('GURU RUMAH SUKAN 2027'), v = sh ? sh.getDataRange().getDisplayValues() : [], x = -1, y = -1;
+      v.forEach(function (b, r) { b.forEach(function (t, j) { if (kemas_(t) === 'RUMAH' && kemas_(b[j + 1]) === 'KETUA') { x = j; y = r; } }); });
+      if (x >= 0) for (var r = y + 1; r < Math.min(y + 5, v.length); r++) { var n = NAMA_RUMAH.filter(function (q) { return kemas_(v[r][x]).indexOf(q) === 0; })[0]; if (n) ketua[n] = kemas_(v[r][x + 1]); }
+    } catch (e) { console.error('Ketua rumah: ' + String(e && e.message || e)); }
+    cache.put('ketua', JSON.stringify(ketua), 600);
+  }
+  return NAMA_RUMAH.filter(function (n) { return ketua[n] && ketua[n] === kemas_(guru.nama); });
+}
+function semakRumah_(guru, rumah) { if (NAMA_RUMAH.indexOf(rumah) < 0 || rumahGuru_(guru).indexOf(rumah) < 0) throw ralat_('Anda bukan ketua rumah sukan ini.'); }
 function semakDaftar_(guru, d) {
-  if (d.kategori === RUMAH_SUKAN) { if (NAMA_RUMAH.indexOf(d.kumpulan) < 0 || !guru.admin && guru.rumah.indexOf(d.kumpulan) < 0) throw ralat_('Anda bukan ketua rumah sukan ini.'); return null; }
   var tab = tabKumpulan_(SpreadsheetApp.openById(idSheet_(d.kategori))), nama = tab.map(function (s) { return s.getName(); });
   if (nama.indexOf(d.kumpulan) < 0 || kumpulanGuru_(guru, d.kategori, nama).indexOf(d.kumpulan) < 0) throw ralat_('Anda tiada akses kepada kumpulan ini.');
   return tab;
 }
-/** {ID MURID: {kumpulan, ditanda, sh, atur, baris, hadir}} bagi satu kategori. Seorang murid satu kumpulan setiap kategori. */
+/** Ahli semua tab satu kategori, dicari ikut ID atau nama. Seorang murid satu kumpulan setiap kategori. */
 function ahli_(tab) {
   var o = {};
-  tab.forEach(function (sh) { var b = bacaMurid_(sh); b.murid.forEach(function (m) { if (m.id) o[kemas_(m.id)] = { kumpulan: sh.getName(), ditanda: m.hadir.some(function (x) { return x !== null; }), sh: sh, atur: b.atur, baris: m.baris, hadir: m.hadir }; }); });
-  return o;
+  tab.forEach(function (sh) { var b = bacaMurid_(sh); b.murid.forEach(function (m) {
+    var a = { kumpulan: sh.getName(), ditanda: m.hadir.some(function (x) { return x !== null; }), sh: sh, atur: b.atur, baris: m.baris, hadir: m.hadir };
+    if (m.id) o['ID ' + kemas_(m.id)] = a;
+    o['N ' + kunciNama_(m.nama)] = a; o['N ' + kunciNama_(m.nama) + kunci_(m.kelas)] = a;
+  }); });
+  return function (m) { return m.kod && o['ID ' + m.kod] || o['N ' + m.id]; };
 }
 function senaraiDaftar_(guru, d) {
-  var tab = semakDaftar_(guru, d), ada = tab ? ahli_(tab) : {};
-  return { murid: induk_().senarai.map(function (m) { var a = ada[m.id]; return { id: m.id, nama: m.nama, kelas: m.kelas, kumpulan: tab ? a ? a.kumpulan : '' : m.rumah, ditanda: !!(a && a.ditanda) }; }) };
+  var ada = ahli_(semakDaftar_(guru, d));
+  return { murid: induk_().map(function (m) { var a = ada(m); return { id: m.id, kod: m.kod, nama: m.nama, kelas: m.kelas, kumpulan: a ? a.kumpulan : '', ditanda: !!(a && a.ditanda) }; }) };
 }
 function pilihanId_(d) {
   if (!Array.isArray(d.id) || !d.id.length || d.id.length > 200 || d.id.some(function (x) { return typeof x !== 'string'; })) throw ralat_('Pilih murid dahulu.');
-  return d.id.map(kemas_).filter(function (x, i, s) { return s.indexOf(x) === i; });
+  return d.id.filter(function (x, i, s) { return s.indexOf(x) === i; });
 }
 /** Isi baris kosong yang pertama. Baris yang masih ada tanda kehadiran tidak digunakan. */
 function isiMurid_(sh, murid) {
@@ -585,22 +620,20 @@ function isiMurid_(sh, murid) {
   for (var r = a.baris + 1; kosong.length < murid.length; r++) { var x = v[r]; if (!x || !x[a.id].trim() && !x[a.nama].trim() && !x[a.kelas].trim() && a.minggu.every(function (c) { return !x[c].trim(); })) kosong.push(r + 1); }
   var kurang = kosong[kosong.length - 1] - sh.getMaxRows(); if (kurang > 0) sh.insertRowsAfter(sh.getMaxRows(), kurang);
   murid.forEach(function (m, i) {
-    if (a.nama === a.id + 1 && a.kelas === a.id + 2) sh.getRange(kosong[i], a.id + 1, 1, 3).setValues([[m.id, m.nama, m.kelas]]);
-    else [[a.id, m.id], [a.nama, m.nama], [a.kelas, m.kelas]].forEach(function (y) { sh.getRange(kosong[i], y[0] + 1).setValue(y[1]); });
+    if (a.nama === a.id + 1 && a.kelas === a.id + 2) sh.getRange(kosong[i], a.id + 1, 1, 3).setValues([[m.kod, m.nama, m.kelas]]);
+    else [[a.id, m.kod], [a.nama, m.nama], [a.kelas, m.kelas]].forEach(function (y) { sh.getRange(kosong[i], y[0] + 1).setValue(y[1]); });
   });
 }
 function kosongkan_(m) { [m.atur.id, m.atur.nama, m.atur.kelas].forEach(function (c) { m.sh.getRange(m.baris, c + 1).clearContent(); }); }
 function daftarMurid_(guru, d) {
   var id = pilihanId_(d);
   return berkunci_(function () {
-    var tab = semakDaftar_(guru, d), induk = induk_(), ikut = {}, ada = tab ? ahli_(tab) : {};
-    induk.senarai.forEach(function (m) { ikut[m.id] = m; });
+    var tab = semakDaftar_(guru, d), ikut = {}, ada = ahli_(tab);
+    induk_().forEach(function (m) { ikut[m.id] = m; });
     id.forEach(function (x) {
       if (!ikut[x]) throw ralat_('Murid ini tiada dalam senarai sekolah. Muat semula.');
-      var k = tab ? ada[x] && ada[x].kumpulan : ikut[x].rumah;
-      if (k) throw ralat_(ikut[x].nama + ' sudah berada dalam ' + k + '.', 'BERUBAH');
+      var a = ada(ikut[x]); if (a) throw ralat_(ikut[x].nama + ' sudah berada dalam ' + a.kumpulan + '.', 'BERUBAH');
     });
-    if (!tab) { id.forEach(function (x) { induk.sh.getRange(ikut[x].baris, induk.lajurRumah).setValue(d.kumpulan); }); return { didaftar: id.length }; }
     isiMurid_(tab.filter(function (s) { return s.getName() === d.kumpulan; })[0], id.map(function (x) { return ikut[x]; }));
     CacheService.getScriptCache().remove('murid:n');
     return { didaftar: id.length };
@@ -610,34 +643,31 @@ function daftarMurid_(guru, d) {
 function buangMurid_(guru, d) {
   var id = pilihanId_(d);
   return berkunci_(function () {
-    var tab = semakDaftar_(guru, d);
-    if (!tab) { var n = induk_(); id.forEach(function (x) { n.senarai.forEach(function (m) { if (m.id === x && m.rumah === d.kumpulan) n.sh.getRange(m.baris, n.lajurRumah).clearContent(); }); }); return true; }
-    var ada = ahli_(tab);
-    id.forEach(function (x) { if (!ada[x] || ada[x].kumpulan !== d.kumpulan) throw ralat_('Murid ini tiada dalam ' + d.kumpulan + '. Muat semula.', 'BERUBAH'); if (ada[x].ditanda) throw ralat_('Murid ini sudah ada rekod kehadiran. Hubungi admin.'); });
-    id.forEach(function (x) { kosongkan_(ada[x]); });
+    var ada = ahli_(semakDaftar_(guru, d)), buang = induk_().filter(function (m) { return id.indexOf(m.id) >= 0; }).map(ada);
+    if (buang.length !== id.length || buang.some(function (a) { return !a || a.kumpulan !== d.kumpulan; })) throw ralat_('Murid ini tiada dalam ' + d.kumpulan + '. Muat semula.', 'BERUBAH');
+    if (buang.some(function (a) { return a.ditanda; })) throw ralat_('Murid ini sudah ada rekod kehadiran. Hubungi admin.');
+    buang.forEach(kosongkan_);
     CacheService.getScriptCache().remove('murid:n');
     return true;
   });
 }
 
-/* Daftar ikut kelas: HRT untuk kelasnya, admin untuk semua. Unit, sukan, kelab dan rumah dalam satu skrin. */
+/* Daftar ikut kelas: HRT untuk kelasnya, admin untuk semua. Unit, sukan dan kelab dalam satu skrin. Rumah sukan dipaparkan sahaja. */
 function kelasBoleh_(guru) {
   var hrt = guru.hrt.split(/[,;\n]/).filter(kunci_);
   if (!guru.admin && !hrt.length) throw ralat_('Daftar ikut kelas hanya untuk HRT dan admin. Minta admin isi KELAS HRT anda dalam senarai guru.');
   return function (kelas) { return !!kunci_(kelas) && (guru.admin || hrt.some(function (h) { return samaKelas_(h, kelas); })); };
 }
 function kelasKoko_(guru, d) {
-  var boleh = kelasBoleh_(guru), senarai = induk_().senarai.filter(function (m) { return boleh(m.kelas); });
+  var boleh = kelasBoleh_(guru), senarai = induk_().filter(function (m) { return boleh(m.kelas); });
   if (!d.kelas) return { kelas: senarai.map(function (m) { return m.kelas; }).filter(function (x, i, s) { return s.indexOf(x) === i; }).sort() };
   if (!boleh(d.kelas)) throw ralat_('Anda tiada akses kepada kelas ini.');
   var pilihan = {}, ada = {};
   Object.keys(RASMI).forEach(function (k) { var tab = tabKumpulan_(SpreadsheetApp.openById(RASMI[k])); pilihan[k] = tab.map(function (s) { return s.getName(); }); ada[k] = ahli_(tab); });
-  pilihan[RUMAH_SUKAN] = NAMA_RUMAH;
   return { kelas: d.kelas, pilihan: pilihan, murid: senarai.filter(function (m) { return m.kelas === kemas_(d.kelas); }).map(function (m) {
     var koko = {}, kunci = [];
-    Object.keys(RASMI).forEach(function (k) { var a = ada[k][m.id]; koko[k] = a ? a.kumpulan : ''; if (a && a.ditanda) kunci.push(k); });
-    koko[RUMAH_SUKAN] = m.rumah;
-    return { id: m.id, nama: m.nama, koko: koko, kunci: kunci };
+    Object.keys(RASMI).forEach(function (k) { var a = ada[k](m); koko[k] = a ? a.kumpulan : ''; if (a && a.ditanda) kunci.push(k); });
+    return { id: m.id, kod: m.kod, rumah: m.rumah, nama: m.nama, koko: koko, kunci: kunci };
   }) };
 }
 /** d.ubah = [{id, kategori, kumpulan}]; kumpulan kosong = buang. Semua disemak dahulu, kemudian baru ditulis. */
@@ -645,16 +675,15 @@ function simpanKoko_(guru, d) {
   var boleh = kelasBoleh_(guru);
   if (!Array.isArray(d.ubah) || !d.ubah.length || d.ubah.length > 400) throw ralat_('Tiada perubahan untuk disimpan.');
   return berkunci_(function () {
-    var induk = induk_(), ikut = {}, ada = {}, tab = {}, baru = {}, buang = [], rumah = [], sudah = {};
-    induk.senarai.forEach(function (m) { ikut[m.id] = m; });
+    var ikut = {}, ada = {}, tab = {}, baru = {}, buang = [], sudah = {};
+    induk_().forEach(function (m) { ikut[m.id] = m; });
     d.ubah.forEach(function (u) {
-      var id = u && typeof u.id === 'string' ? kemas_(u.id) : '', m = ikut[id], k = u && u.kategori, g = u && u.kumpulan;
+      var id = u && typeof u.id === 'string' ? u.id : '', m = ikut[id], k = u && u.kategori, g = u && u.kumpulan;
       if (!m || typeof k !== 'string' || typeof g !== 'string' || sudah[id + '|' + k]) throw ralat_('Perubahan tidak sah. Muat semula senarai.', 'BERUBAH');
       if (!boleh(m.kelas)) throw ralat_('Anda tiada akses kepada kelas ini.');
       sudah[id + '|' + k] = true;
-      if (k === RUMAH_SUKAN) { if (g && NAMA_RUMAH.indexOf(g) < 0) throw ralat_('Rumah sukan tidak dikenali.'); rumah.push([m, g]); return; }
       var fail = idSheet_(k); if (!tab[k]) { tab[k] = tabKumpulan_(SpreadsheetApp.openById(fail)); ada[k] = ahli_(tab[k]); }
-      var sh = g ? tab[k].filter(function (s) { return s.getName() === g; })[0] : null, lama = ada[k][id];
+      var sh = g ? tab[k].filter(function (s) { return s.getName() === g; })[0] : null, lama = ada[k](m);
       if (g && !sh) throw ralat_('Kumpulan tidak dikenali.');
       if (lama && lama.kumpulan === g || !lama && !g) return;
       if (lama && lama.ditanda) throw ralat_(m.nama + ' sudah ada kehadiran dalam ' + lama.kumpulan + ' dan tidak boleh ditukar di sini. Hubungi admin.', 'BERUBAH');
@@ -663,7 +692,6 @@ function simpanKoko_(guru, d) {
     });
     buang.forEach(kosongkan_);
     Object.keys(baru).forEach(function (n) { isiMurid_(baru[n].sh, baru[n].murid); });
-    rumah.forEach(function (x) { induk.sh.getRange(x[0].baris, induk.lajurRumah).setValue(x[1]); });
     CacheService.getScriptCache().remove('murid:n');
     return { diubah: d.ubah.length };
   });
@@ -674,21 +702,21 @@ function mingguRumah_(rumah) {
   return jadual_(bacaTakwim_().filter(function (t) { return t.kategori === SUKAN && (t.jenis === 'S' || t.rumah === rumah); }), SUKAN, '').filter(function (m) { return m.jenis === 'R'; });
 }
 function rumahSukan_(guru, d) {
-  semakDaftar_(guru, { kategori: RUMAH_SUKAN, kumpulan: d.rumah });
+  semakRumah_(guru, d.rumah);
   var ada = ahli_(tabKumpulan_(SpreadsheetApp.openById(RASMI[SUKAN])));
-  return { rumah: d.rumah, minggu: mingguRumah_(d.rumah), murid: induk_().senarai.filter(function (m) { return m.rumah === d.rumah; }).map(function (m) { var a = ada[m.id]; return { id: m.id, nama: m.nama, kelas: m.kelas, sukan: a ? a.kumpulan : '', hadir: a ? a.hadir : null }; }) };
+  return { rumah: d.rumah, minggu: mingguRumah_(d.rumah), murid: induk_().filter(function (m) { return m.rumah === d.rumah; }).map(function (m) { var a = ada(m); return { id: m.id, nama: m.nama, kelas: m.kelas, sukan: a ? a.kumpulan : '', hadir: a ? a.hadir : null }; }) };
 }
 function simpanRumah_(guru, d) {
-  semakDaftar_(guru, { kategori: RUMAH_SUKAN, kumpulan: d.rumah });
+  semakRumah_(guru, d.rumah);
   var minggu = Number(d.minggu), j = mingguRumah_(d.rumah).filter(function (m) { return m.minggu === minggu; })[0];
   if (!j) throw ralat_('Minggu ini bukan minggu rumah sukan.');
   if (mod_() === 'RASMI' && j.tarikh > hariIni_()) throw ralat_('Aktiviti ini belum berlaku.');
   if (!Array.isArray(d.rekod) || !d.rekod.length || d.rekod.length > 500 || d.rekod.some(function (r) { return !r || typeof r.id !== 'string' || typeof r.hadir !== 'boolean'; })) throw ralat_('Tanda semua murid dahulu.');
   return berkunci_(function () {
     var ada = ahli_(tabKumpulan_(SpreadsheetApp.openById(RASMI[SUKAN]))), milik = {};
-    induk_().senarai.forEach(function (m) { if (m.rumah === d.rumah) milik[m.id] = m; });
-    d.rekod.forEach(function (r) { var x = kemas_(r.id); if (!milik[x] || !ada[x]) throw ralat_('Senarai murid telah berubah. Muat semula dan tanda semula.', 'BERUBAH'); });
-    d.rekod.forEach(function (r) { var a = ada[kemas_(r.id)]; tulisHadir_(a.sh, a.atur, a.baris, minggu, r.hadir ? HADIR : TIDAK); });
+    induk_().forEach(function (m) { if (m.rumah === d.rumah) milik[m.id] = ada(m); });
+    d.rekod.forEach(function (r) { if (!milik[r.id]) throw ralat_('Senarai murid telah berubah. Muat semula dan tanda semula.', 'BERUBAH'); });
+    d.rekod.forEach(function (r) { var a = milik[r.id]; tulisHadir_(a.sh, a.atur, a.baris, minggu, r.hadir ? HADIR : TIDAK); });
     return { murid: d.rekod.length };
   });
 }
@@ -729,17 +757,17 @@ function sijilSukan_(d) {
     });
   }
   if (d.mod !== 'hantar' || !Array.isArray(d.sijil) || !d.sijil.length || d.sijil.length > 50) throw ralat_('Had 1 hingga 50 sijil setiap permintaan.');
-  var induk = induk_().senarai, hasil = [], terima = [], dalam = {};
+  var induk = induk_(), hasil = [], terima = [], dalam = {};
   d.sijil.forEach(function (s, i) {
     s = s || {}; var tolak = function (x) { hasil[i] = { rujukan: sah(s.rujukan) ? s.rujukan : '', status: 'GAGAL', sebab: x }; };
     if (!sah(s.rujukan)) return tolak('Rujukan tidak sah.');
     if (dalam[s.rujukan]) return tolak('Rujukan berulang dalam permintaan ini.');
     if ([1, 2, 3, 4].indexOf(s.kedudukan) < 0) return tolak('Kedudukan mesti nombor 1 hingga 4.');
-    var program = teks_(s.program, 80), acara = teks_(s.acara, 80), kunciNama = kemas_(s.nama);
+    var program = teks_(s.program, 80), acara = teks_(s.acara, 80), kunciNama = kunciNama_(s.nama);
     if (!program || !acara || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.tarikh))) return tolak('Program, acara dan tarikh (YYYY-MM-DD) wajib.');
-    var jumpa = induk.filter(function (m) { return s.idMurid ? m.id === kemas_(s.idMurid) : m.nama === kunciNama && samaKelas_(m.kelas, s.kelas); });
-    if (jumpa.length !== 1) return tolak(jumpa.length ? 'Lebih daripada seorang murid sepadan. Hantar idMurid.' : 'Murid tiada dalam tab MURID. Semak nama dan kelas.');
-    if (s.idMurid && s.nama && jumpa[0].nama !== kunciNama) return tolak('ID murid tidak sepadan dengan nama.');
+    var jumpa = induk.filter(function (m) { return s.idMurid ? m.kod === kemas_(s.idMurid) : kunciNama_(m.nama) === kunciNama && samaKelas_(m.kelas, s.kelas); });
+    if (jumpa.length !== 1) return tolak(jumpa.length ? 'Lebih daripada seorang murid sepadan. Hantar idMurid.' : 'Murid tiada dalam sheet RUMAH SUKAN 2027. Semak nama dan kelas.');
+    if (s.idMurid && s.nama && kunciNama_(jumpa[0].nama) !== kunciNama) return tolak('ID murid tidak sepadan dengan nama.');
     var fail = null; if (s.pdf) try { if (s.pdf.length > 7 * 1024 * 1024) throw ralat_('Sijil melebihi 5 MB.'); fail = fail_({ jenis: 'Sijil pencapaian', nama: 'Sijil ' + acara, data: s.pdf }); } catch (x) { return tolak(x.awam ? x.message : 'PDF tidak sah.'); }
     dalam[s.rujukan] = true;
     terima.push({ i: i, s: s, m: jumpa[0], tajuk: program + ': ' + acara, fail: fail });
@@ -756,7 +784,7 @@ function sijilSukan_(d) {
       if (!no[id]) baruId[id] = true;
       no[id] = (no[id] || 0) + 1;
       if (t.fail) { var f = DriveApp.getFolderById(sifat_('DOKUMEN')).createFile(Utilities.newBlob(t.fail.bait, t.fail.mime, ['Sijil Hari Sukan', t.m.nama, t.fail.nama].join(' - '))).getId(); dok = [t.fail.jenis, t.fail.nama, 'https://drive.google.com/file/d/' + f + '/view'].join(' | '); }
-      var o = { id: id, no: no[id], status: 'MENUNGGU', masa: masa_(), guru: 'WEB HARI SUKAN', kategori: SUKAN, kumpulan: HARI_SUKAN, idMurid: t.m.id, nama: t.m.nama, kelas: t.m.kelas, program: t.tajuk, tarikh: t.s.tarikh, tempat: teks_(t.s.tempat) || '-', penganjur: teks_(t.s.penganjur) || 'Sekolah Tinta', peringkat: 'Sekolah', pencapaian: 'Juara ' + t.s.kedudukan, nota: (t.s.rumah ? 'Rumah ' + teks_(t.s.rumah, 30) + '. ' : '') + 'Rujukan: ' + t.s.rujukan, dokumen: dok };
+      var o = { id: id, no: no[id], status: 'MENUNGGU', masa: masa_(), guru: 'WEB HARI SUKAN', kategori: SUKAN, kumpulan: HARI_SUKAN, idMurid: t.m.kod, nama: t.m.nama, kelas: t.m.kelas, program: t.tajuk, tarikh: t.s.tarikh, tempat: teks_(t.s.tempat) || '-', penganjur: teks_(t.s.penganjur) || 'Sekolah Tinta', peringkat: 'Sekolah', pencapaian: 'Juara ' + t.s.kedudukan, nota: (t.s.rumah ? 'Rumah ' + teks_(t.s.rumah, 30) + '. ' : '') + 'Rujukan: ' + t.s.rujukan, dokumen: dok };
       nilai.push(MEDAN.map(function (m) { return o[m] === undefined ? '' : String(o[m]); }));
       hasil[t.i] = { rujukan: t.s.rujukan, status: 'MENUNGGU', sebab: '' };
     });
