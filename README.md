@@ -48,6 +48,10 @@ Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam laju
 - Rumah Sukan: ketua rumah (jadual RUMAH / KETUA dalam sheet Hari Sukan, atau lajur `KETUA RUMAH SUKAN` dalam senarai guru) dan admin. Rumah ikut tab MERAH, BIRU, KUNING, HIJAU dalam sheet Hari Sukan; murid baharu di situ terus masuk. Kehadiran disimpan dalam tab KEHADIRAN RUMAH (DATABASE) dan ditulis dalam tab sukan murid sebaik dia didaftarkan atau bertukar sukan.
 - Ujian: `node ujian/daftar.cjs`
 
+## Senarai Kokurikulum
+
+Kategori > kumpulan > murid. Semua guru nampak nama; kehadiran hanya untuk penasihat kumpulan itu dan admin. Tema rumah sukan (4 Jewels) sama seperti web Hari Sukan.
+
 ## Penasihat & Murid
 
 Semua guru yang log masuk boleh lihat (paparan sahaja): guru penasihat setiap kumpulan, dan nama, kelas, rumah serta koko semua murid. Tiada emel, telefon, ID, kehadiran atau markah.
