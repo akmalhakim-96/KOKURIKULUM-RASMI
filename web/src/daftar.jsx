@@ -4,8 +4,8 @@ import {api} from './api.js';
 import {card,papar,Kosong,Ralat} from './bantu.jsx';
 
 const inp='mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white';
-const WARNA={MERAH:'bg-rose-600',BIRU:'bg-blue-600',KUNING:'bg-amber-400',HIJAU:'bg-emerald-600'};
-const Kepala=({t,s})=> <div className={card+' p-4 md:p-5'}><h2 className="text-base md:text-lg font-black text-slate-900">{t}</h2><p className="text-xs text-slate-500 mt-0.5">{s}</p></div>;
+export const WARNA={MERAH:'bg-rose-600',BIRU:'bg-blue-600',KUNING:'bg-amber-400',HIJAU:'bg-emerald-600'};
+export const Kepala=({t,s})=> <div className={card+' p-4 md:p-5'}><h2 className="text-base md:text-lg font-black text-slate-900">{t}</h2><p className="text-xs text-slate-500 mt-0.5">{s}</p></div>;
 const Berjaya=({children})=> <div role="status" className="pop rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold p-3">✓ {children}</div>;
 
 /** Tandakan murid untuk satu kumpulan atau rumah sukan. */
@@ -28,7 +28,7 @@ function Pilih({kategori,kumpulan,selesai}){const [murid,setMurid]=useState(null
 
 const LABEL={'Unit Beruniform':'Unit beruniform','Sukan & Permainan':'Sukan','Kelab & Persatuan':'Kelab'};
 /** Dari sistem Hari Sukan, paparan sahaja. */
-const Rumah=({r})=>r?<span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-700"><span className={'w-2.5 h-2.5 rounded-full '+WARNA[r]}/>{r}</span>:<span className="shrink-0 text-[10px] font-bold text-slate-400">Tiada rumah</span>;
+export const Rumah=({r})=>r?<span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-700"><span className={'w-2.5 h-2.5 rounded-full '+WARNA[r]}/>{r}</span>:<span className="shrink-0 text-[10px] font-bold text-slate-400">Tiada rumah</span>;
 /** Murid baharu yang belum ada dalam senarai. */
 function Tambah({kelas,siap}){const [buka,setBuka]=useState(false),[nama,setNama]=useState(''),[kod,setKod]=useState(''),[err,setErr]=useState(''),[sibuk,setSibuk]=useState(false);
  const hantar=async e=>{e.preventDefault();setSibuk(true);setErr('');try{const r=await api('tambahMurid',{nama,kod,kelas});setNama('');setKod('');setBuka(false);await siap(r.nama+' ditambah dalam '+kelas+'. Sekarang pilih kokonya.')}catch(x){setErr(x.message)}finally{setSibuk(false)}};

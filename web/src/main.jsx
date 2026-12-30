@@ -1,13 +1,14 @@
 import {useState,useEffect,useRef} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
-import {LayoutDashboard,CalendarDays,ClipboardCheck,Menu,Bell,MapPin,Clock,Flame,Users,Zap,CheckCircle2,CircleDashed,Save,ArrowRight,Lock,Trash2,RefreshCw,LogOut,Award,UserPlus,Flag} from 'lucide-react';
+import {LayoutDashboard,CalendarDays,ClipboardCheck,Menu,Bell,MapPin,Clock,Flame,Users,Zap,CheckCircle2,CircleDashed,Save,ArrowRight,Lock,Trash2,RefreshCw,LogOut,Award,UserPlus,Flag,BookUser} from 'lucide-react';
 import banner from './banner.jpg';
 import logo from './logo.png';
 import './gaya.css';
 import {BLN,HARI,tkh,papar,card,Kosong,Ralat} from './bantu.jsx';
 import Rekod from './rekod.jsx';
 import {DaftarMurid,RumahSukan} from './daftar.jsx';
+import Direktori from './direktori.jsx';
 import {Notis,ButangNotis,keadaan,segarkanNotis} from './notis.jsx';
 import {api,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat} from './api.js';
 
@@ -33,10 +34,9 @@ let introSeen=false;const LAST=3;
 function Hero({nama}){
  const calm=calmUI();
  const [i,setI]=useState(introSeen||calm?LAST:0),[out,setOut]=useState(false),[run,setRun]=useState(0);
- useEffect(()=>{if(i===LAST){introSeen=true;return}
+ useEffect(()=>{if(i===LAST){introSeen=true;if(calm)return;const t=setTimeout(()=>{setOut(true);setTimeout(()=>{setOut(false);setI(0);setRun(r=>r+1)},500)},60000);return()=>clearTimeout(t)}
   const a=setTimeout(()=>setOut(true),2100),b=setTimeout(()=>{setOut(false);setI(i+1)},2600);
   return()=>{clearTimeout(a);clearTimeout(b)}},[i,run]);
- const replay=()=>{setOut(false);setI(0);setRun(run+1)};
  const pecah=s=>s.split(/\s+/).filter(Boolean),hai=['Selamat datang',pecah(nama).map((w,k)=>[w,k>0])];
  const [kicker,words]=[hai,['Unit Beruniform, Sukan, Kelab dan PAJSK',[['Kokurikulum'],[CFG.tahun,1]]],['Sistem Kokurikulum',pecah(CFG.nama).map(w=>[w])],hai][i];let n=0;
  return <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-r from-[#0F172A] via-[#1E3A8A] to-[#1D4ED8] p-4 md:p-10 text-white">
@@ -50,7 +50,7 @@ function Hero({nama}){
   </div>
   <p className="text-[11px] md:text-sm text-blue-100 mt-2">{CFG.moto}</p>
   <p className="text-[10px] md:text-xs italic font-semibold text-blue-100 mt-2"><b className="text-[#FACC15]">“</b> {CFG.cogan} <b className="text-[#FACC15]">”</b></p>
-  <div className="flex flex-wrap items-center gap-2 mt-3 text-[10px] md:text-xs font-bold"><span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/20">Sesi Persekolahan {CFG.tahun}</span>{i===LAST&&!calm&&<button onClick={replay} className="px-2.5 py-1 rounded-lg text-blue-200 underline cursor-pointer">Main semula</button>}</div>
+  <div className="flex flex-wrap items-center gap-2 mt-3 text-[10px] md:text-xs font-bold"><span className="px-2.5 py-1 rounded-lg bg-white/10 border border-white/20">Sesi Persekolahan {CFG.tahun}</span></div>
  </div></div>}
 
 /* ---------- utama ---------- */
@@ -205,7 +205,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const item=(id,l,I)=> <button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)} className={'relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] text-left cursor-pointer '+(tab===id?'text-slate-950 font-black':'text-slate-300 hover:bg-white/10 hover:pl-5 font-medium')}>{tab===id&&<span className="pill bg-[#FACC15]"/>}<I className="relative w-4 h-4"/><span className="relative">{l}</span></button>;
  const side=<div className="h-full w-72 bg-[#0B1528] text-white flex flex-col">
   <div className="p-5 border-b border-slate-800 flex items-center gap-3"><Logo/><div><div className="font-black text-sm uppercase">{CFG.nama}</div><div className="text-[11px] text-blue-300 font-bold tracking-widest">{CFG.kod}</div></div></div>
-  <nav className="p-3 space-y-1"><div className="px-3 py-2 text-[10px] font-extrabold tracking-widest text-slate-400">MENU UTAMA</div>{NAV.map(x=>item(...x))}{d.daftar&&(d.kumpulan.length>0||d.guru.hrt)&&item('daftar','Daftar Murid',UserPlus)}{d.guru.rumah?.length>0&&item('rumah','Rumah Sukan',Flag)}</nav>
+  <nav className="p-3 space-y-1"><div className="px-3 py-2 text-[10px] font-extrabold tracking-widest text-slate-400">MENU UTAMA</div>{NAV.map(x=>item(...x))}{d.daftar&&(d.kumpulan.length>0||d.guru.hrt)&&item('daftar','Daftar Murid',UserPlus)}{d.guru.rumah?.length>0&&item('rumah','Rumah Sukan',Flag)}{d.direktori&&item('direktori','Penasihat & Murid',BookUser)}</nav>
   <div className="mt-auto p-3 border-t border-slate-800 space-y-1">{d.guru.admin&&item('admin','Admin',Lock)}<button onClick={keluar} className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-[13px] text-left text-slate-300 hover:bg-white/10 font-medium cursor-pointer"><LogOut className="w-4 h-4"/>Log keluar</button></div></div>;
  return <div className="min-h-screen flex">
   <aside className="hidden lg:block sticky top-0 h-screen shrink-0">{side}</aside>
@@ -221,7 +221,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
    </header>
    {d.mod==='UJIAN'&&<div className="bg-[#FACC15] text-slate-950 text-[11px] font-black text-center px-3 py-1.5">MOD UJIAN: tarikh akan datang boleh ditanda. Padam rekod ujian selepas mencuba.</div>}
    <main className="vt-page max-w-[1280px] mx-auto px-3.5 md:px-8 py-4 md:py-6 pb-28 md:pb-10">
-    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>}
+    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='direktori'&&<Direktori/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>}
    </main></div>
   {notis&&<Notis kunci={d.notis} emel={d.guru.emel} st={stNotis} setSt={setStNotis} tutup={()=>setNotis(false)}/>}
   {toast&&<div className="fixed z-50 bottom-24 md:bottom-6 inset-x-4 md:left-auto md:w-96"><Ralat>{toast}</Ralat></div>}

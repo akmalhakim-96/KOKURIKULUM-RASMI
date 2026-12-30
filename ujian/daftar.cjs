@@ -49,5 +49,9 @@ ok('simpanKoko',uk([NB,SP,'CATUR']),'b');assert(tab('CATUR').some(x=>x[1]==='TS9
 ok('simpanKoko',uk([NB,SP,'']),'b');ok('buangTambahan',{id:NB},'b');assert.equal(cariB(),undefined);
 // kemudian muncul dalam sheet Hari Sukan: satu sahaja, guna data Hari Sukan
 ok(...TM('BUDAK BARU BIN ALI'));G.buku.get(RS).s[0].d.push([9,'BUDAK BARU BIN ALI','1 SCHOLAR','Secondary (Kategori D)','','','HIJAU','']);G.cache.delete('induk2');assert.deepEqual([cariB().tambahan,cariB().rumah],[false,'HIJAU']);G.buku.get(RS).s[0].d.pop();
+// ---------- direktori ----------
+{const g=G.buku.get(L).s[0].d;g[0][7]='NAMA PENUH GURU';g[0][8]='JAWATAN / PERANAN';g[3][7]='CIKGU B BINTI C';g[3][8]='KETUA BULAN SABIT MERAH MALAYSIA';gagal(/Sesi/,'direktori',{},'');const x=ok('direktori',{},'p'),b=x.penasihat.find(y=>y.kumpulan==='BSMM').guru;
+ assert.deepEqual(b,[{nama:'CIKGU B',penuh:'CIKGU B BINTI C',ketua:true},{nama:'CIKGU C',penuh:'',ketua:false}]);assert.equal(x.penasihat.length,5);assert.equal(x.murid.length,ok('senaraiDaftar',C,'p').murid.length);
+ const m=x.murid.find(y=>y.nama==='MURID SATU');assert.deepEqual([m.kelas,m.rumah,m.koko],['4 MOTI','MERAH',{'Unit Beruniform':'PENGAKAP MUDA','Sukan & Permainan':'BADMINTON'}]);const t=JSON.stringify(x);for(const n of ['@x','RAHSIA','"T1"','hadir','skor'])assert(!t.includes(n),n)}
 assert.equal(JSON.stringify(Object.fromEntries(G.buku.get(RS).s.map(x=>[x.n,x.d]))),asalRS); // sheet Hari Sukan tidak disentuh
 assert.deepEqual(G.ralat,[]);console.log('Daftar dan rumah sukan: semua ujian lulus');

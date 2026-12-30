@@ -48,6 +48,10 @@ Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam laju
 - Rumah Sukan: ketua rumah (jadual RUMAH / KETUA dalam sheet Hari Sukan, atau lajur `KETUA RUMAH SUKAN` dalam senarai guru) dan admin. Kehadiran ditulis dalam tab sukan murid.
 - Ujian: `node ujian/daftar.cjs`
 
+## Penasihat & Murid
+
+Semua guru yang log masuk boleh lihat (paparan sahaja): guru penasihat setiap kumpulan, dan nama, kelas, rumah serta koko semua murid. Tiada emel, telefon, ID, kehadiran atau markah.
+
 ## Sijil dari web Hari Sukan
 
 Aksi `sijilSukan`, pelayan ke pelayan. Tidak aktif sehingga `pasangSukan()` dijalankan (mencipta `SUKAN_RAHSIA`). Format dalam komen `sijilSukan_`. Ujian: `node ujian/sukan.cjs`
