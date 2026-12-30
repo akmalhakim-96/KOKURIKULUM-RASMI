@@ -39,6 +39,7 @@ function doPost(e) {
     if (b.aksi === 'tetapan') return jawab_({ ok: true, data: bacaTetapan_() });
     if (b.aksi === 'notis') return jawab_({ ok: true, data: notis_(d.endpoint) });
     if (b.aksi === 'maklumIbuBapa') return jawab_({ ok: true, data: maklumIbuBapa_(d.id) });
+    if (b.aksi === 'sijilSukan') return jawab_({ ok: true, data: sijilSukan_(d) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
     var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_ };
@@ -483,7 +484,7 @@ function penapisRekod_(guru) {
   semua.forEach(function (m) { (tab[m[3]] = tab[m[3]] || {})[m[4]] = true; });
   Object.keys(tab).forEach(function (k) { tab[k] = kumpulanGuru_(guru, k, Object.keys(tab[k])); });
   semua.forEach(function (m) { if (tab[m[3]].indexOf(m[4]) >= 0) { murid[kunciMurid_(m[0], m[1])] = true; if (m[2]) murid['ID ' + kemas_(m[2])] = true; } });
-  return function (r) { return r.emel === guru.emel || r.status === 'LULUS' && !!(murid[kunciMurid_(r.nama, r.kelas)] || r.ibuBapa && r.idMurid && murid['ID ' + kemas_(r.idMurid)]); };
+  return function (r) { return r.emel === guru.emel || r.status === 'LULUS' && !!(murid[kunciMurid_(r.nama, r.kelas)] || r.idMurid && murid['ID ' + kemas_(r.idMurid)]); };
 }
 function rekod_(guru) {
   return bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).filter(penapisRekod_(guru)).map(function (r) {
@@ -692,6 +693,82 @@ function simpanRumah_(guru, d) {
   });
 }
 
+/* ---------- sijil daripada web Hari Sukan ---------- */
+/*
+ * Pelayan ke pelayan. Apps Script Hari Sukan menghantar sijil pemenang; ia masuk ke tab REKOD sebagai MENUNGGU
+ * dan diluluskan oleh admin seperti rekod lain. Kunci SUKAN_RAHSIA disimpan dalam Script properties kedua-dua projek.
+ *   {rahsia, mod: 'hantar', sijil: [{rujukan, idMurid?, nama, kelas, rumah?, program, acara, kedudukan 1-4, tarikh, tempat?, penganjur?, pdf?}]}
+ *   {rahsia, mod: 'status' | 'batal', rujukan: [...], sebab?}
+ * rujukan mesti unik bagi setiap murid setiap acara. Hantaran berulang dengan rujukan sama tidak menambah baris.
+ */
+var HARI_SUKAN = 'HARI SUKAN';
+function pasangSukan() {
+  var p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('SUKAN_RAHSIA')) p.setProperty('SUKAN_RAHSIA', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+  console.log('SUKAN_RAHSIA sudah sedia dalam Project Settings > Script properties. Salin nilainya ke Script properties projek Hari Sukan. Jangan hantar melalui chat.');
+}
+function rujukanNota_(r) { return (r.nota.match(/Rujukan: (\S+)/) || [])[1] || ''; }
+function sijilSukan_(d) {
+  var rahsia = sifat_('SUKAN_RAHSIA');
+  if (!rahsia || typeof d.rahsia !== 'string' || d.rahsia !== rahsia) throw ralat_('Tidak dibenarkan.');
+  var sah = function (x) { return typeof x === 'string' && /^[\w.\/-]{3,80}$/.test(x); };
+  if (d.mod === 'status' || d.mod === 'batal') {
+    if (!Array.isArray(d.rujukan) || !d.rujukan.length || d.rujukan.length > 200 || !d.rujukan.every(sah)) throw ralat_('Rujukan tidak sah.');
+    return berkunci_(function () {
+      var sh = tabRekod_(), ikut = {}, m = function (x) { return MEDAN.indexOf(x) + 1; };
+      bacaRekod_(sh).forEach(function (r) { if (r.kumpulan === HARI_SUKAN) ikut[rujukanNota_(r)] = r; });
+      return d.rujukan.map(function (x) {
+        var r = ikut[x]; if (!r) return { rujukan: x, status: 'TIADA' };
+        // Yang sudah diputuskan tidak disentuh: admin sahaja boleh mengubahnya
+        if (d.mod === 'batal' && r.status === 'MENUNGGU') {
+          sh.getRange(r.baris, m('sebab'), 1, 3).setValues([[teks_('Dibatalkan oleh web Hari Sukan. ' + teks_(d.sebab, 150), 200), 'WEB HARI SUKAN', masa_()]]);
+          sh.getRange(r.baris, m('status')).setValue('DITOLAK'); r.status = 'DITOLAK';
+        }
+        return { rujukan: x, status: r.status, sebab: r.status === 'DITOLAK' ? r.sebab : '' };
+      });
+    });
+  }
+  if (d.mod !== 'hantar' || !Array.isArray(d.sijil) || !d.sijil.length || d.sijil.length > 50) throw ralat_('Had 1 hingga 50 sijil setiap permintaan.');
+  var induk = induk_().senarai, hasil = [], terima = [], dalam = {};
+  d.sijil.forEach(function (s, i) {
+    s = s || {}; var tolak = function (x) { hasil[i] = { rujukan: sah(s.rujukan) ? s.rujukan : '', status: 'GAGAL', sebab: x }; };
+    if (!sah(s.rujukan)) return tolak('Rujukan tidak sah.');
+    if (dalam[s.rujukan]) return tolak('Rujukan berulang dalam permintaan ini.');
+    if ([1, 2, 3, 4].indexOf(s.kedudukan) < 0) return tolak('Kedudukan mesti nombor 1 hingga 4.');
+    var program = teks_(s.program, 80), acara = teks_(s.acara, 80), kunciNama = kemas_(s.nama);
+    if (!program || !acara || !/^\d{4}-\d{2}-\d{2}$/.test(String(s.tarikh))) return tolak('Program, acara dan tarikh (YYYY-MM-DD) wajib.');
+    var jumpa = induk.filter(function (m) { return s.idMurid ? m.id === kemas_(s.idMurid) : m.nama === kunciNama && samaKelas_(m.kelas, s.kelas); });
+    if (jumpa.length !== 1) return tolak(jumpa.length ? 'Lebih daripada seorang murid sepadan. Hantar idMurid.' : 'Murid tiada dalam tab MURID. Semak nama dan kelas.');
+    if (s.idMurid && s.nama && jumpa[0].nama !== kunciNama) return tolak('ID murid tidak sepadan dengan nama.');
+    var fail = null; if (s.pdf) try { if (s.pdf.length > 7 * 1024 * 1024) throw ralat_('Sijil melebihi 5 MB.'); fail = fail_({ jenis: 'Sijil pencapaian', nama: 'Sijil ' + acara, data: s.pdf }); } catch (x) { return tolak(x.awam ? x.message : 'PDF tidak sah.'); }
+    dalam[s.rujukan] = true;
+    terima.push({ i: i, s: s, m: jumpa[0], tajuk: program + ': ' + acara, fail: fail });
+  });
+  var baruId = {};
+  berkunci_(function () {
+    var sh = tabRekod_(), ada = {}, no = {}, nilai = [];
+    bacaRekod_(sh).forEach(function (r) { if (r.kumpulan !== HARI_SUKAN) return; ada[rujukanNota_(r)] = r; no[r.id] = Math.max(no[r.id] || 0, Number(r.no)); });
+    terima.forEach(function (t) {
+      var lama = ada[t.s.rujukan];
+      if (lama) { hasil[t.i] = { rujukan: t.s.rujukan, status: lama.status, sebab: lama.sebab, sudahAda: true }; return; }
+      // Satu acara satu kad kelulusan
+      var id = 'S' + sha256_(baitTeks_(t.tajuk + '|' + t.s.tarikh)).slice(0, 5).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('').toUpperCase(), dok = '';
+      if (!no[id]) baruId[id] = true;
+      no[id] = (no[id] || 0) + 1;
+      if (t.fail) { var f = DriveApp.getFolderById(sifat_('DOKUMEN')).createFile(Utilities.newBlob(t.fail.bait, t.fail.mime, ['Sijil Hari Sukan', t.m.nama, t.fail.nama].join(' - '))).getId(); dok = [t.fail.jenis, t.fail.nama, 'https://drive.google.com/file/d/' + f + '/view'].join(' | '); }
+      var o = { id: id, no: no[id], status: 'MENUNGGU', masa: masa_(), guru: 'WEB HARI SUKAN', kategori: SUKAN, kumpulan: HARI_SUKAN, idMurid: t.m.id, nama: t.m.nama, kelas: t.m.kelas, program: t.tajuk, tarikh: t.s.tarikh, tempat: teks_(t.s.tempat) || '-', penganjur: teks_(t.s.penganjur) || 'Sekolah Tinta', peringkat: 'Sekolah', pencapaian: 'Juara ' + t.s.kedudukan, nota: (t.s.rumah ? 'Rumah ' + teks_(t.s.rumah, 30) + '. ' : '') + 'Rujukan: ' + t.s.rujukan, dokumen: dok };
+      nilai.push(MEDAN.map(function (m) { return o[m] === undefined ? '' : String(o[m]); }));
+      hasil[t.i] = { rujukan: t.s.rujukan, status: 'MENUNGGU', sebab: '' };
+    });
+    if (!nilai.length) return;
+    var mula = sh.getLastRow() + 1, kurang = mula + nilai.length - 1 - sh.getMaxRows();
+    if (kurang > 0) sh.insertRowsAfter(sh.getMaxRows(), kurang);
+    sh.getRange(mula, 1, nilai.length, MEDAN.length).setNumberFormat('@').setValues(nilai);
+  });
+  Object.keys(baruId).forEach(maklumTg_);
+  return hasil;
+}
+
 /* ---------- laporan murid (PDF dijana dalam pelayar) ---------- */
 /**
  * Admin: semua kelas. HRT: kelas dalam lajur KELAS HRT pada senarai guru sahaja.
@@ -713,8 +790,8 @@ function samaKelas_(a, b) {
 function markahRekod_(r) {
   if (r.kategori === EKSTRA) return null;
   if (r.ibuBapa) return { penglibatan: r.skorPenglibatan || '0', pencapaian: r.skor || '0' };
-  var j = JADUAL_IB[r.peringkat === 'Daerah' ? 'Daerah / Zon' : r.peringkat], i = PENCAPAIAN.indexOf(r.pencapaian);
-  return j && i >= 0 ? { penglibatan: String(j.p[0]), pencapaian: String(i < 3 ? j.c[i] : 0) } : null;
+  var j = JADUAL_IB[r.peringkat === 'Daerah' ? 'Daerah / Zon' : r.peringkat], t = r.pencapaian.match(/^Juara ([1-4])$/);
+  return j && (t || r.pencapaian === 'Penyertaan') ? { penglibatan: String(j.p[0]), pencapaian: String(t ? j.c[t[1] - 1] : 0) } : null;
 }
 function laporan_(guru, d) {
   var hrt = guru.hrt.split(/[,;\n]/).filter(kunci_);

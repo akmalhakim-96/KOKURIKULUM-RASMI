@@ -125,7 +125,7 @@ const UMUM='Umum/Munasabah'; // kategori sijil ibu bapa sahaja
 const kunci=(n,k)=>(n+'|'+k).toUpperCase().replace(/[^A-Z0-9|]/g,'');
 function RekodMurid({d,rekod}){const [g,setG]=useState(0),[m,setM]=useState(''),kum=d.kumpulan[g],murid=kum?.murid.find(x=>String(x.baris)===m)||kum?.murid[0];
  if(!kum)return <Kosong>Tiada kumpulan untuk akaun ini.</Kosong>;
- const id=murid&&kunci(murid.nama,murid.kelas),idM=(murid?.id||'').toUpperCase(),sah=rekod.filter(r=>r.status==='LULUS'&&(kunci(r.nama,r.kelas)===id||r.ibuBapa&&idM&&r.idMurid.toUpperCase()===idM));
+ const id=murid&&kunci(murid.nama,murid.kelas),idM=(murid?.id||'').toUpperCase(),sah=rekod.filter(r=>r.status==='LULUS'&&(kunci(r.nama,r.kelas)===id||idM&&r.idMurid?.toUpperCase()===idM));
  const hadir=murid?d.kumpulan.flatMap(k=>k.murid.filter(x=>kunci(x.nama,x.kelas)===id).map(x=>({k,n:x.hadir.filter(Boolean).length}))):[];
  return <div className="space-y-4"><div className={card+' p-4 md:p-5 grid md:grid-cols-2 gap-3'}><Label t="Kumpulan"><select value={g} onChange={e=>{setG(+e.target.value);setM('')}} className={inp}>{d.kumpulan.map((k,i)=><option key={k.kategori+k.nama} value={i}>{k.nama}</option>)}</select></Label>
    <Label t="Murid"><select value={murid?.baris||''} onChange={e=>setM(e.target.value)} disabled={!murid} className={inp}>{kum.murid.length?kum.murid.map(x=><option key={x.baris} value={x.baris}>{x.nama} · {x.kelas}</option>):<option value="">Belum ada nama dalam Google Sheet</option>}</select></Label></div>
