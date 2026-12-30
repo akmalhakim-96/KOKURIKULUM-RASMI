@@ -1,11 +1,11 @@
 import {useState,useEffect,useRef} from 'react';
 import {Award,Download,Upload,FileText,X,Trash2,RefreshCw,Send,Check,ChevronDown} from 'lucide-react';
-import {api} from './api.js';
+import {api,ambil} from './api.js';
 import {card,papar,Kosong,Ralat,Kepala as Tajuk} from './bantu.jsx';
 import IbuBapa from './ibubapa.jsx';
 import Laporan from './laporan.jsx';
 import {EKSTRA,lajur,binaTemplat,bacaTemplat,simpanFail,sediaDokumen} from './templat.js';
-import {Segmen,Muat as Rangka} from './gerak.jsx';
+import {Segmen,Muat as Rangka,useData,Semak} from './gerak.jsx';
 
 const KAT=['Unit Beruniform','Sukan & Permainan','Kelab & Persatuan',EKSTRA],KUMP_EKSTRA=['Pengawas & PSS','Jawatan Lain','Program NILAM'];
 const PIL={ok:['Sedia','bg-emerald-50 text-emerald-700'],semak:['Admin semak','bg-amber-50 text-amber-800'],salah:['Betulkan','bg-rose-50 text-rose-700'],MENUNGGU:['Menunggu','bg-amber-50 text-amber-800'],LULUS:['Lulus','bg-emerald-50 text-emerald-700'],DITOLAK:['Ditolak','bg-rose-50 text-rose-700']};
@@ -134,12 +134,12 @@ function RekodMurid({d,rekod}){const [g,setG]=useState(0),[m,setM]=useState(''),
    {[...KAT,...(sah.some(r=>r.kategori===UMUM)?[UMUM]:[])].map(k=>{const v=sah.filter(r=>r.kategori===k);return <section key={k} className={card+' p-4 md:p-5 space-y-3'}><Kepala t={k}/>{v.length?v.map(r=><div key={r.id+r.no} className="rounded-2xl border border-slate-200 p-3 space-y-2"><div className="flex gap-2"><div className="flex-1"><b className="text-sm">{k===EKSTRA&&r.jawatan||r.program}</b><div className="text-xs text-slate-500">{[r.kumpulan!==r.program&&r.kumpulan,!(k===EKSTRA&&r.jawatan)&&butir(r),r.tarikh&&papar(r.tarikh),r.tempat,r.penganjur].filter(Boolean).join(' · ')}</div><div className="text-xs text-slate-400">{r.ibuBapa?'Dihantar oleh ibu bapa':'Dimasukkan oleh '+r.guru}, disahkan {r.penyemak}</div>{r.skorPenglibatan!==undefined&&<div className="text-xs font-bold text-blue-800">Markah: penglibatan {r.skorPenglibatan||0}, pencapaian {r.skor||0}</div>}</div><Pil s="LULUS"/></div><Dok v={r.dokumen}/></div>):<p className="text-xs text-slate-400">Belum ada rekod yang diluluskan.</p>}</section>})}</>}
  </div>}
 
-export default function Rekod({d}){const admin=d.guru.admin,[tab,setTab]=useState('masuk'),[rekod,setRekod]=useState(null),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[ib,setIb]=useState(0);
- const muat=async()=>{setErr('');try{setRekod(await api('rekod'))}catch(e){setErr(e.message);throw e}};
- useEffect(()=>{muat().catch(()=>{});if(admin)api('ibuBapa').then(x=>setIb(x.senarai.filter(r=>r.status==='MENUNGGU').length)).catch(()=>{})},[]);
+export default function Rekod({d}){const admin=d.guru.admin,[tab,setTab]=useState('masuk'),g=useData('rekod'),rekod=g.x,err=rekod?'':g.err,[msg,setMsg]=useState(''),[ib,setIb]=useState(0);
+ const muat=()=>g.muat(true);
+ useEffect(()=>{if(admin)ambil('ibuBapa').then(x=>setIb(x.senarai.filter(r=>r.status==='MENUNGGU').length)).catch(()=>{})},[]);
  const tunggu=admin&&rekod?new Set(rekod.filter(r=>r.status==='MENUNGGU').map(r=>r.id)).size:0;
  return <div className="space-y-4"><Tajuk t="Rekod PAJSK" s="Pencapaian, jawatan dan NILAM. Rekod dikira selepas admin luluskan."/>
   <Segmen label="Bahagian rekod" isi={[['masuk','Masukkan Rekod'],['status',admin?'Kelulusan':'Status',tunggu],...(admin?[['ibubapa','Sijil Ibu Bapa',ib]]:[]),['murid','Rekod Murid'],...(admin||d.guru.hrt?[['laporan','Laporan PDF']]:[])]} nilai={tab} ubah={x=>{setTab(x);setMsg('')}}/>
   {msg&&<div role="status" className="pop rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold p-3">✓ {msg}</div>}
-  <div key={tab} className="tukar">{tab==='masuk'?<MasukRekod d={d} siap={m=>{setTab('status');setMsg(m);muat().catch(()=>{})}}/>:tab==='laporan'?<Laporan/>:tab==='ibubapa'?<IbuBapa setTunggu={setIb} segar={()=>muat().catch(()=>{})}/>:err?<div className="space-y-2"><Ralat>{err}</Ralat><button onClick={()=>muat().catch(()=>{})} className="px-4 py-2 rounded-2xl bg-blue-600 text-white text-xs font-black cursor-pointer">Cuba lagi</button></div>:!rekod?<Rangka>Memuatkan rekod…</Rangka>:tab==='status'?<Status {...{rekod,admin,muat}}/>:<RekodMurid {...{d,rekod}}/>}</div>
+  {(tab==='status'||tab==='murid')&&<Semak d={g}/>}<div key={tab} className="tukar">{tab==='masuk'?<MasukRekod d={d} siap={m=>{setTab('status');setMsg(m);muat().catch(()=>{})}}/>:tab==='laporan'?<Laporan/>:tab==='ibubapa'?<IbuBapa setTunggu={setIb} segar={()=>muat().catch(()=>{})}/>:err?<div className="space-y-2"><Ralat>{err}</Ralat><button onClick={()=>muat().catch(()=>{})} className="px-4 py-2 rounded-2xl bg-blue-600 text-white text-xs font-black cursor-pointer">Cuba lagi</button></div>:!rekod?<Rangka>Memuatkan rekod…</Rangka>:tab==='status'?<Status {...{rekod,admin,muat}}/>:<RekodMurid {...{d,rekod}}/>}</div>
  </div>}

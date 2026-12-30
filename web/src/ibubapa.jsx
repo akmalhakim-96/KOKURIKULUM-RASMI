@@ -3,7 +3,7 @@ import {ChevronDown,Check,RefreshCw,AlertTriangle,ExternalLink} from 'lucide-rea
 import {api} from './api.js';
 import {card,papar,Kosong,Ralat} from './bantu.jsx';
 import {Dok,Pil,Label,inp} from './rekod.jsx';
-import {Segmen,Muat} from './gerak.jsx';
+import {Segmen,Muat,useData,Semak} from './gerak.jsx';
 
 const JENIS={'Penglibatan 1':'Peserta atau atlet','Penglibatan 2':'Jawatankuasa, teknikal, persembahan','Penglibatan 3':'Penyokong atau kumpulan sorak'};
 const TEMPAT={'Tempat Pertama':'Johan','Tempat Kedua':'Naib Johan','Tempat Ketiga':'Tempat ketiga','Tempat Keempat':'Tempat keempat','Tempat Kelima':'Tempat kelima','Penyertaan Sahaja':'Penyertaan sahaja'};
@@ -32,12 +32,12 @@ function Sijil({r,x,siap}){const tunggu=r.status==='MENUNGGU',a=r.andaian;
      :<><button type="button" disabled={!!sibuk||!!kurang} onClick={()=>hantar(true)} className="px-4 py-2.5 rounded-2xl bg-emerald-600 text-white text-xs font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"><Check className="w-4 h-4"/>{sibuk?'Menyimpan…':'Lulus'}</button><button type="button" disabled={!!sibuk} onClick={()=>setTolak(true)} className="px-4 py-2.5 rounded-2xl border border-rose-300 text-rose-700 text-xs font-black cursor-pointer">Tolak</button>{kurang&&<span className="self-center text-xs font-bold text-slate-500">{kurang}</span>}</>}</div></>
    :<p className="text-xs text-slate-600">{r.status==='LULUS'&&<><b>{r.kategori}</b> · penglibatan {r.skorPenglibatan||0}, pencapaian {r.skor||0}. </>}{r.catatan&&'Catatan: '+r.catatan+'. '}Disemak oleh {r.penyemak||'–'}{r.masaSemak&&', '+papar(r.masaSemak)}.{r.emelDihantar&&' Emel: '+r.emelDihantar.toLowerCase()+'.'}</p>}</>}
  </div>}
-export default function IbuBapa({setTunggu,segar}){const [x,setX]=useState(null),[s,setS]=useState('MENUNGGU'),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[sibuk,setSibuk]=useState(false);
- const muat=async()=>{setSibuk(true);setErr('');try{const d=await api('ibuBapa');setX(d);setTunggu(d.senarai.filter(r=>r.status==='MENUNGGU').length)}catch(e){setErr(e.message)}finally{setSibuk(false)}};
- useEffect(()=>{muat()},[]);
+export default function IbuBapa({setTunggu,segar}){const g=useData('ibuBapa'),{x}=g,[s,setS]=useState('MENUNGGU'),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[sibuk,setSibuk]=useState(false);
+ const muat=async()=>{setSibuk(true);setErr('');try{const d=await g.muat(true);setTunggu(d.senarai.filter(r=>r.status==='MENUNGGU').length)}catch(e){setErr(e.message)}finally{setSibuk(false)}};
+ useEffect(()=>{if(g.segar)setTunggu(x.senarai.filter(r=>r.status==='MENUNGGU').length)},[g.segar]);
  const siap=async m=>{setMsg(m);await muat();segar()};
  const v=x?.senarai.filter(r=>r.status===s).reverse();
  return <div className="space-y-3"><div className="flex gap-2 items-center"><Segmen gelap label="Status sijil" isi={[['MENUNGGU','Menunggu'],['LULUS','Lulus'],['DITOLAK','Ditolak']]} nilai={s} ubah={x=>{setS(x);setMsg('')}}/><button aria-label="Muat semula sijil ibu bapa" disabled={sibuk} onClick={muat} className="ml-auto p-2 rounded-2xl border border-slate-200 bg-white cursor-pointer"><RefreshCw className={'w-4 h-4 '+(sibuk?'animate-spin':'')}/></button></div>
   {msg&&<div role="status" className="pop rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold p-3">✓ {msg}</div>}
-  {err&&<Ralat>{err}</Ralat>}
-  {!x?!err&&<Muat>Memuatkan sijil ibu bapa…</Muat>:v.length?v.map(r=><Sijil key={r.id+r.status} {...{r,x,siap}}/>):<Kosong>{s==='MENUNGGU'?'Tiada sijil ibu bapa yang menunggu.':'Belum ada.'}</Kosong>}</div>}
+  {(err||!x&&g.err)&&<Ralat>{err||g.err}</Ralat>}{!err&&<Semak d={g}/>}
+  {!x?!g.err&&<Muat>Memuatkan sijil ibu bapa…</Muat>:v.length?v.map(r=><Sijil key={r.id+r.status} {...{r,x,siap}}/>):<Kosong>{s==='MENUNGGU'?'Tiada sijil ibu bapa yang menunggu.':'Belum ada.'}</Kosong>}</div>}

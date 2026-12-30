@@ -64,6 +64,8 @@ Admin > Mod sistem (selepas kata laluan webmaster), atau `gunaRasmi` / `gunaUjia
 
 Senarai guru 2 minit; Penasihat & Murid dan Senarai Kokurikulum 20 minit, disegarkan oleh `tiapMasa_` setiap 10 minit (6 pagi hingga 10 malam) dan dikosongkan apabila pendaftaran berubah melalui web.
 
+Dalam web, `useData` (gerak.jsx) menunjukkan salinan terakhir dahulu dan menyegarkannya. Salinan berada dalam memori; data halaman utama dalam sessionStorage; semuanya dibuang apabila log keluar. **Butang yang menyimpan data mesti dikunci sehingga `segar`**, supaya data lama tidak menimpa kerja guru lain.
+
 ## Senarai Kokurikulum
 
 Kategori > kumpulan > murid. Semua guru nampak nama; kehadiran hanya untuk penasihat kumpulan itu dan admin. Tema rumah sukan (4 Jewels) sama seperti web Hari Sukan.

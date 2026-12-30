@@ -1,10 +1,21 @@
 import {useRef,useState,useEffect,useLayoutEffect} from 'react';
-import {ambil} from './api.js';
+import {RefreshCw} from 'lucide-react';
+import {ambil,lihat} from './api.js';
 
-/** [data, ralat]. Data yang pernah dibuka terus keluar; yang baharu menggantikannya bila siap. */
-export function useSenarai(aksi,data){const k=JSON.stringify(data||{}),[s,setS]=useState({}),kini=s.k===k?s:{};
- useEffect(()=>{let on=true;const r=ambil(aksi,data);if(r.ada)setS({k,x:r.ada});r.baru.then(x=>on&&setS({k,x})).catch(e=>on&&!r.ada&&setS({k,err:e.message}));return()=>{on=false}},[aksi,k]);
- return [kini.x||null,kini.err||'']}
+/**
+ * Salinan terakhir terus keluar, kemudian diganti dengan data terkini.
+ * segar = data terkini sudah sampai. Halaman yang menyimpan data MESTI mengunci butang simpan sehingga segar.
+ */
+export function useData(aksi,data,aktif=true){const k=aksi+JSON.stringify(data||{}),kini=useRef(k),hidup=useRef(true),[s,setS]=useState({});kini.current=k;
+ const muat=async paksa=>{setS(o=>({k,x:o.k===k?o.x:undefined,segar:false}));
+  try{const x=await ambil(aksi,data,paksa);if(hidup.current&&kini.current===k)setS({k,x,segar:true});return x}
+  catch(e){if(hidup.current&&kini.current===k)setS(o=>({...o,err:e.message}));throw e}};
+ useEffect(()=>{hidup.current=true;return()=>{hidup.current=false}},[]);
+ useEffect(()=>{if(aktif)muat().catch(()=>{})},[k,aktif]);
+ const m=s.k===k?s:{};return {x:aktif?m.x??lihat(aksi,data):undefined,segar:!!m.segar,err:m.err||'',muat}}
+/** Baris kecil semasa salinan lama dipaparkan */
+export const Semak=({d})=>d.x===undefined||d.segar?null:d.err?<div role="alert" className="flex flex-wrap items-center gap-2 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold p-3"><span className="mr-auto">Data terkini belum sampai: {d.err}</span><button type="button" onClick={()=>d.muat(true).catch(()=>{})} className="px-3 py-2 rounded-xl bg-white border border-amber-300 cursor-pointer">Cuba lagi</button></div>
+ :<p role="status" className="flex items-center gap-2 text-xs font-semibold text-slate-600 px-1"><RefreshCw className="w-3.5 h-3.5 animate-spin"/>Menyemak data terkini…</p>;
 
 /* Tinta: dakwat merebak dari titik sentuhan pada setiap butang */
 const tenang=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;

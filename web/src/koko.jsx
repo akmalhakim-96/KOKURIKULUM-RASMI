@@ -1,19 +1,22 @@
 import {useState} from 'react';
 import {Shield,Trophy,Puzzle,ChevronRight,ArrowLeft,Users} from 'lucide-react';
+import {lihat} from './api.js';
 import {card,papar,Kosong,Ralat} from './bantu.jsx';
 import {Kepala} from './daftar.jsx';
-import {Muat,useSenarai} from './gerak.jsx';
+import {Muat,useData,Semak} from './gerak.jsx';
 
 const KAT=[['Unit Beruniform',Shield,'from-[#0F4A2A] to-[#1B7A45]'],['Sukan & Permainan',Trophy,'from-[#7A2E0E] to-[#C04A12]'],['Kelab & Persatuan',Puzzle,'from-[#0B3352] to-[#1668A8]']];
 const Balik=({f,t})=> <button type="button" onClick={f} className="inline-flex items-center gap-2 text-xs font-black text-blue-700 px-1 py-2 cursor-pointer"><ArrowLeft className="w-4 h-4"/>{t}</button>;
-function Kumpulan({g}){const [x,err]=useSenarai('kokurikulum',{kategori:g.kategori,kumpulan:g.kumpulan});
+function Kumpulan({g}){const s=useData('kokurikulum',{kategori:g.kategori,kumpulan:g.kumpulan}),err=s.x?'':s.err;
+ // Belum pernah dibuka: tunjuk nama daripada senarai penuh dahulu, kehadiran menyusul
+ const p=!s.x&&lihat('direktori'),x=s.x||p&&{sementara:true,kehadiran:false,minggu:[],penasihat:p.penasihat.find(y=>y.kategori===g.kategori&&y.kumpulan===g.kumpulan)?.guru.map(y=>y.nama)||[],murid:p.murid.filter(m=>m.koko[g.kategori]===g.kumpulan).map(m=>({nama:m.nama,kelas:m.kelas,hadir:null}))};
  if(err)return <Ralat>{err}</Ralat>;if(!x)return <Muat>Memuatkan {g.kumpulan}…</Muat>;
- return <div className="space-y-3"><div className={card+' p-4 md:p-5'}><h3 className="text-lg font-black text-slate-900">{g.kumpulan}</h3><p className="text-xs text-slate-600 mt-0.5">{x.murid.length} murid{x.penasihat.length>0&&' · Penasihat: '+x.penasihat.join(', ')}</p>{!x.kehadiran&&<p className="text-xs text-slate-500 mt-1">Kehadiran hanya dipaparkan kepada penasihat kumpulan ini dan admin.</p>}</div>
+ return <div className="space-y-3">{x.sementara?<Semak d={{x,muat:s.muat,err:s.err}}/>:<Semak d={s}/>}<div className={card+' p-4 md:p-5'}><h3 className="text-lg font-black text-slate-900">{g.kumpulan}</h3><p className="text-xs text-slate-600 mt-0.5">{x.murid.length} murid{x.penasihat.length>0&&' · Penasihat: '+x.penasihat.join(', ')}</p>{!x.kehadiran&&!x.sementara&&<p className="text-xs text-slate-500 mt-1">Kehadiran hanya dipaparkan kepada penasihat kumpulan ini dan admin.</p>}</div>
   {x.murid.length?<div className={card+' divide-y divide-slate-100'}>{x.murid.map((m,i)=>{const h=m.hadir?.filter(Boolean).length;return <div key={i} className="p-3 md:px-5 flex gap-3"><span className="w-6 shrink-0 text-right text-xs font-bold text-slate-400 tabular-nums pt-0.5">{i+1}</span><div className="flex-1 min-w-0 md:flex md:items-center md:gap-4"><div className="flex-1 min-w-0"><b className="block text-xs md:text-sm text-slate-900">{m.nama}</b><span className="text-xs text-slate-500">{m.kelas}</span></div>
     {m.hadir&&<div className="flex items-center gap-2 mt-2 md:mt-0"><div className="flex gap-1" role="img" aria-label={h+' daripada 12 hadir'}>{m.hadir.map((v,n)=>{const j=x.minggu.find(y=>y.minggu===n+1);return <span key={n} title={'Minggu '+(n+1)+(j?', '+papar(j.tarikh):'')+': '+(v===null?'belum ditanda':v?'hadir':'tidak hadir')} className={'w-[18px] h-[18px] rounded-md text-[9px] font-black flex items-center justify-center '+(v===null?'bg-slate-100 text-slate-500':v?'bg-emerald-600 text-white':'bg-rose-600 text-white')}>{n+1}</span>})}</div><b className="text-xs tabular-nums text-slate-900 ml-auto">{h}/12</b></div>}</div></div>})}</div>
    :<Kosong>Belum ada murid didaftarkan.</Kosong>}
   {x.kehadiran&&x.murid.length>0&&<p className="text-xs text-slate-500 px-1">Nombor ialah minggu 1 hingga 12. Hijau hadir, merah tidak hadir, kelabu belum ditanda.</p>}</div>}
-export default function Koko(){const [r,err]=useSenarai('kokurikulum'),x=r?.senarai,[kat,setKat]=useState(''),[g,setG]=useState(null);
+export default function Koko(){const s=useData('kokurikulum'),x=s.x?.senarai,err=x?'':s.err,[kat,setKat]=useState(''),[g,setG]=useState(null);
  const isi=err?<Ralat>{err}</Ralat>:!x?<Muat>Memuatkan senarai…</Muat>
   :g?<><Balik f={()=>setG(null)} t={kat}/><Kumpulan g={g}/></>
   :kat?<><Balik f={()=>setKat('')} t="Semua kategori"/><div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-3">{x.filter(y=>y.kategori===kat).map(y=><button key={y.kumpulan} type="button" onClick={()=>setG(y)} className={card+' p-4 flex items-center gap-3 text-left cursor-pointer'}><span className="flex-1 min-w-0"><b className="block text-sm text-slate-900">{y.kumpulan}</b><span className="text-xs text-slate-500">{y.bil?y.bil+' murid':'Belum ada murid'}</span></span><ChevronRight className="w-5 h-5 text-slate-400"/></button>)}</div></>

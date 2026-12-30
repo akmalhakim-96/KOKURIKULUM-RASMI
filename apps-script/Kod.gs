@@ -68,7 +68,9 @@ function masuk_(token) {
   var guru = cariGuru_(t.email);
   var sesi = Utilities.getUuid() + Utilities.getUuid();
   CacheService.getScriptCache().put('sesi:' + sesi, guru.emel, 21600);
-  return { sesi: sesi };
+  // Terus sertakan data halaman utama supaya guru tidak menunggu permintaan kedua
+  var awal = null; guru.admin = adakahAdmin_(guru.emel); try { awal = mula_(guru); } catch (x) { console.error('Data awal: ' + String(x && x.message || x)); }
+  return { sesi: sesi, mula: awal };
 }
 function sesi_(s) {
   var emel = s && typeof s === 'string' ? CacheService.getScriptCache().get('sesi:' + s) : null;
@@ -918,7 +920,7 @@ function sijilSukan_(d) {
 
 /* ---------- direktori: semua guru boleh lihat, tiada siapa boleh ubah di sini ---------- */
 /** Nama guru penasihat, dan nama, kelas, rumah serta koko murid sahaja. Tiada emel, telefon, ID, kehadiran atau markah. */
-function direktori_() { var x = senaraiPenuh_(); return { penasihat: x.penasihat, murid: x.murid }; }
+function direktori_() { var x = senaraiPenuh_(); return { senarai: x.senarai, penasihat: x.penasihat, murid: x.murid }; }
 /**
  * Penasihat, murid dan bilangan setiap kumpulan. Membaca 5 fail, jadi disimpan 20 minit dan disegarkan setiap 10 minit oleh tiapMasa_().
  * Nama yang ditaip terus dalam Sheet muncul dalam masa 10 minit; pendaftaran melalui web muncul serta-merta.

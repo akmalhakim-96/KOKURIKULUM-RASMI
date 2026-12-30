@@ -11,8 +11,8 @@ import {DaftarMurid,RumahSukan} from './daftar.jsx';
 import Direktori from './direktori.jsx';
 import Koko from './koko.jsx';
 import {Notis,ButangNotis,keadaan,segarkanNotis} from './notis.jsx';
-import {api,ambil,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat} from './api.js';
-import {Segmen,Bar,pasangTinta} from './gerak.jsx';
+import {api,ambil,isi,mulaLama,simpanMula,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat} from './api.js';
+import {Segmen,Bar,Semak,pasangTinta} from './gerak.jsx';
 
 /* ---------- bantu ---------- */
 const NAV=[['utama','Utama',LayoutDashboard],['takwim','Takwim',CalendarDays],['hadir','Kehadiran',ClipboardCheck],['rekod','Rekod PAJSK',Award]];
@@ -96,7 +96,7 @@ function Takwim({d}){const kat=Object.keys(d.takwim),[c,setC]=useState(d.kumpula
 
 /* ---------- kehadiran ---------- */
 const minggu0=(k,d)=>{const s=k.jadual.filter(j=>j.jenis==='S');return (s.find(j=>j.tarikh<=d.hariIni&&!ditanda(k,j.minggu))||s.find(j=>j.tarikh>=d.hariIni)||s[s.length-1])?.minggu};
-function Hadir({d,pilih,setPilih,draf,setDraf,ubah,muat}){
+function Hadir({d,semak,pilih,setPilih,draf,setDraf,ubah,muat}){
  const [sibuk,setSibuk]=useState(''),[msg,setMsg]=useState(null),[sah,setSah]=useState(false);
  const k=d.kumpulan.find(x=>x.kategori+x.nama===pilih.k)||d.kumpulan[0];
  useEffect(()=>{setMsg(null);setSah(false)},[pilih]);
@@ -117,15 +117,15 @@ function Hadir({d,pilih,setPilih,draf,setDraf,ubah,muat}){
  {rumah&&<div className="rounded-2xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold p-3">Minggu rumah sukan ({j.aktiviti}). Ketua rumah sukan yang merekod, cikgu tidak perlu tanda.</div>}
  {depan&&!rumah&&<div className="rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold p-3">Perjumpaan ini belum berlaku. Kehadiran boleh ditanda mulai {papar(j.tarikh)}.</div>}
  {!k.murid.length?<Kosong>Belum ada nama murid dalam tab {k.nama}. Nama akan muncul selepas diisi dalam Google Sheet.</Kosong>:j&&!rumah&&<>
- <div className={card+' p-3 flex flex-wrap items-center gap-2'}><span className="text-xs font-bold text-slate-500 mr-auto px-1"><b className="text-slate-900">{hadir}</b> hadir daripada {k.murid.length}{belum>0&&' · '+belum+' belum ditanda'}</span>
+ <Semak d={semak}/><div className={card+' p-3 flex flex-wrap items-center gap-2'}><span className="text-xs font-bold text-slate-500 mr-auto px-1"><b className="text-slate-900">{hadir}</b> hadir daripada {k.murid.length}{belum>0&&' · '+belum+' belum ditanda'}</span>
   <button disabled={kunci} onClick={()=>set(Object.fromEntries(k.murid.map(m=>[m.baris,true])))} className="px-4 py-2.5 rounded-2xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-black cursor-pointer disabled:opacity-40">Tanda Semua Hadir</button>
-  <button disabled={kunci||belum>0||!berubah} onClick={()=>hantar('simpan')} className="px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"><Save className="w-4 h-4"/>{sibuk==='simpan'?'Menyimpan…':'Simpan Rekod'}</button><Bar n={hadir} jum={k.murid.length} warna="#059669"/></div>
+  <button disabled={kunci||!semak.segar||belum>0||!berubah} onClick={()=>hantar('simpan')} className="px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-black inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"><Save className="w-4 h-4"/>{sibuk==='simpan'?'Menyimpan…':'Simpan Rekod'}</button><Bar n={hadir} jum={k.murid.length} warna="#059669"/></div>
  {msg&&(msg.ok?<div role="status" className="pop rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold p-3">✓ {msg.t}</div>:<Ralat>{msg.t}{msg.semula&&<button onClick={()=>{buang();muat()}} className="ml-2 underline cursor-pointer">Muat semula</button>}</Ralat>)}
  <div key={did} className={card+' stagger divide-y divide-slate-100 overflow-hidden'}>{k.murid.map((m,i)=>{const v=mark[m.baris];return <div key={m.baris} className="flex items-center gap-3 px-4 py-3">
   <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-700 font-black text-xs flex items-center justify-center shrink-0">{i+1}</div>
   <div className="mr-auto min-w-0"><div className="text-sm font-bold text-slate-900 break-words">{m.nama}</div><div className="text-xs text-slate-500">{m.kelas}</div></div>
   <button data-v={String(v)} disabled={kunci} aria-label={m.nama+': '+(v===null?'belum ditanda':v?'hadir':'tidak hadir')} onClick={()=>set({[m.baris]:v!==true})} className={'tanda w-24 shrink-0 py-2.5 rounded-xl text-xs font-black border cursor-pointer disabled:opacity-60 '+(v===null?'bg-white text-slate-500 border-dashed border-slate-300':v?'bg-emerald-50 text-emerald-700 border-emerald-300':'bg-rose-50 text-rose-700 border-rose-200')}>{v===null?'Tanda':v?'Hadir':'Tidak Hadir'}</button></div>})}</div>
- {adaRekod&&!depan&&(sah?<div className={card+' p-3 flex flex-wrap items-center gap-2'}><span className="mr-auto text-xs font-bold text-slate-700 px-1">Padam kehadiran semua murid untuk minggu {w}?</span><button onClick={()=>setSah(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-black cursor-pointer">Batal</button><button disabled={!!sibuk} onClick={()=>hantar('padam')} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black cursor-pointer disabled:opacity-40">{sibuk==='padam'?'Memadam…':'Ya, padam'}</button></div>
+ {adaRekod&&!depan&&(sah?<div className={card+' p-3 flex flex-wrap items-center gap-2'}><span className="mr-auto text-xs font-bold text-slate-700 px-1">Padam kehadiran semua murid untuk minggu {w}?</span><button onClick={()=>setSah(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-black cursor-pointer">Batal</button><button disabled={!!sibuk||!semak.segar} onClick={()=>hantar('padam')} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black cursor-pointer disabled:opacity-40">{sibuk==='padam'?'Memadam…':'Ya, padam'}</button></div>
   :<button onClick={()=>setSah(true)} className="text-xs font-bold text-rose-700 inline-flex items-center gap-1.5 px-2 py-2 cursor-pointer"><Trash2 className="w-4 h-4"/>Padam kehadiran minggu ini</button>)}</>}
  </div>}
 
@@ -168,7 +168,7 @@ let gsi;const muatGoogle=()=>gsi??=new Promise((ok,no)=>{if(window.google?.accou
 function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[sibuk,setSibuk]=useState(false);
  useEffect(()=>{if(!sedia)return;let on=true;
   muatGoogle().then(()=>{if(!on||!ref.current)return;
-   google.accounts.id.initialize({client_id:CLIENT_ID,hd:'sekolahtinta.edu.my',callback:async r=>{setSibuk(true);setErr('');try{const s=await api('masuk',{token:r.credential});setSesi(s.sesi);await onIn()}catch(e){setErr(e.message);setSibuk(false)}}});
+   google.accounts.id.initialize({client_id:CLIENT_ID,hd:'sekolahtinta.edu.my',callback:async r=>{setSibuk(true);setErr('');try{const s=await api('masuk',{token:r.credential});setSesi(s.sesi);await onIn(s.mula)}catch(e){setErr(e.message);setSibuk(false)}}});
    google.accounts.id.renderButton(ref.current,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',width:280,locale:'ms'})}).catch(()=>on&&setErr('Butang Google tidak dapat dimuatkan. Semak internet dan muat semula halaman.'));
   return()=>{on=false}},[]);
  return <div data-sedia className="min-h-screen grid grid-rows-[38vh_1fr] md:grid-rows-1 md:grid-cols-[1.35fr_1fr] bg-white">
@@ -188,8 +188,12 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const [drawerOn,drawerOut]=usePresence(drawer),[bellOn,bellOut]=usePresence(bell,200);
  CFG=cfg;
  const setCfg=v=>{const g=gabung(v);CFG=g;setCfgState(g);document.title='Kokurikulum '+g.tahun+' | '+g.nama;try{localStorage.setItem('pajsk-tetapan',JSON.stringify(g))}catch{}};
- const muat=async()=>{const x=await api('mula');vt(()=>{setD(x);setMula(false);setGagal('')})};
- const cuba=()=>{setGagal('');setMula(true);muat().catch(e=>{if(e.kod!=='SESI')setGagal(e.message)})};
+ const [segarD,setSegarD]=useState({}),masaD=useRef(0);
+ const terima=(x,senyap)=>{if(!adaSesi())return;const f=()=>{setD(x);setMula(false);setGagal('');setSegarD({ok:true})};masaD.current=Date.now();simpanMula(x);senyap?f():vt(f)};
+ const muat=async(awal,senyap)=>terima(awal?.guru?awal:await api('mula'),senyap===true);
+ // Data lama dipaparkan, kehadiran dikunci sehingga data terkini sampai
+ const semakSemula=async()=>{setSegarD({});try{await muat(null,true)}catch(e){if(e.kod!=='SESI')setSegarD({err:e.message});}};
+ const cuba=()=>{setGagal('');const lama=mulaLama();if(lama?.guru){setD(lama);setMula(false);semakSemula();return}setMula(true);muat().catch(e=>{if(e.kod!=='SESI')setGagal(e.message)})};
  const segarkan=async()=>{setSegar(true);try{await muat()}catch(e){if(e.kod!=='SESI')alertMsg(e.message)}finally{setSegar(false)}};
  const [toast,setToast]=useState('');const alertMsg=m=>{setToast(m);setTimeout(()=>setToast(''),5000)};
  const bersih=()=>{introSeen=false;setSesi(null);setD(null);setMula(false);setAdmin(false);setDraf({});setPilih({});setTab('utama');setBell(false);setDrawer(false)};
@@ -198,7 +202,8 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const emelNotis=d?.notis?d.guru.emel:'';
  useEffect(()=>{setNotis(false);if(!emelNotis)return;let on=true;keadaan(emelNotis).then(x=>{if(!on)return;setStNotis(x);if(x==='hidup')segarkanNotis().catch(()=>{});else setNotis(true)});return()=>{on=false}},[emelNotis]);
  // Sediakan senarai rujukan semasa cikgu masih di halaman Utama
- const siapSedia=!!d?.direktori;useEffect(()=>{if(!siapSedia)return;const t=setTimeout(()=>ambil('direktori').baru.then(()=>ambil('kokurikulum').baru).catch(()=>{}),1500);return()=>clearTimeout(t)},[siapSedia]);
+ const siapSedia=!!d?.direktori;useEffect(()=>{if(!siapSedia)return;const t=setTimeout(async()=>{try{const x=await ambil('direktori');if(x.senarai)isi('kokurikulum',undefined,{senarai:x.senarai});if(d.guru.rumah?.length)await ambil('rumahSukan',{rumah:d.guru.rumah[0]});if(d.guru.admin||d.guru.hrt){const {kelas}=await ambil('kelasKoko');if(kelas.length===1)await ambil('kelasKoko',{kelas:kelas[0]})}}catch{/* halaman itu akan mengambilnya sendiri */}},1500);return()=>clearTimeout(t)},[siapSedia]);
+ useEffect(()=>{if(tab==='hadir'&&segarD.ok&&Date.now()-masaD.current>120000)semakSemula()},[tab]);
  const belumSimpan=Object.keys(draf).length>0;
  useEffect(()=>{if(!belumSimpan)return;const f=e=>e.preventDefault();addEventListener('beforeunload',f);return()=>removeEventListener('beforeunload',f)},[belumSimpan]);
  const go=t=>vt(()=>{setTab(t);setDrawer(false);setBell(false);window.scrollTo({top:0,behavior:'instant'})});
@@ -227,7 +232,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
    </header>
    {d.mod==='UJIAN'&&<div className="bg-[#FFC928] text-slate-950 text-xs font-black text-center px-3 py-1.5">MOD UJIAN: tarikh akan datang boleh ditanda. Padam rekod ujian selepas mencuba.</div>}
    <main className="vt-page max-w-[1280px] mx-auto px-3.5 md:px-8 py-4 md:py-6 pb-28 md:pb-10">
-    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='koko'&&<Koko/>}{tab==='direktori'&&<Direktori/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<div className="space-y-4"><Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>{admin&&d.tukarMod&&<Mod mod={d.mod} siap={muat} kunci={()=>setAdmin(false)}/>}</div>}
+    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,semak:{x:d,segar:!!segarD.ok,err:segarD.err,muat:semakSemula},pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='koko'&&<Koko/>}{tab==='direktori'&&<Direktori/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<div className="space-y-4"><Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>{admin&&d.tukarMod&&<Mod mod={d.mod} siap={muat} kunci={()=>setAdmin(false)}/>}</div>}
    </main></div>
   {notis&&<Notis kunci={d.notis} emel={d.guru.emel} st={stNotis} setSt={setStNotis} tutup={()=>setNotis(false)}/>}
   {toast&&<div className="fixed z-50 bottom-24 md:bottom-6 inset-x-4 md:left-auto md:w-96"><Ralat>{toast}</Ralat></div>}
