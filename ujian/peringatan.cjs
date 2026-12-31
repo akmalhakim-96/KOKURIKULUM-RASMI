@@ -55,4 +55,6 @@ kini='2027-03-13T23:10:00Z';lari();assert.equal(ok('notis',{endpoint:E(1)},'')[0
 G.ralat.length=0;kini='2027-03-14T00:10:00Z';for(const r of log())r[2]='x';for(const r of G.buku.get(props.DATABASE).getSheetByName('LANGGANAN').d)r[4]='';kod=()=>{throw Error('rangkaian')};assert.throws(lari,/2 notifikasi/);assert.equal(emel.length,3);assert.match(G.ralat.join(),/rangkaian/);G.ralat.length=0;kod=()=>201;
 // tukar pemilik telefon; henti hanya milik sendiri
 ok('langgan',{endpoint:E(1)},'b');assert.equal(L2()[0][0],'b@x');assert.deepEqual(ok('notis',{endpoint:E(1)},''),[]);ok('hentiLanggan',{endpoint:E(1)},'p');assert.equal(L2().length,3);ok('hentiLanggan',{endpoint:E(1)},'b');assert.equal(L2().length,2);
-assert.deepEqual(G.ralat,[]);console.log('Peringatan: semua ujian lulus');
+assert.deepEqual(G.ralat,[]);// tanpa ID guru: tetap boleh log masuk; emel yang tiada dalam senarai tidak boleh
+G.cache.set('sesi:tiada','s@x');{const r=G.panggil('mula',{},'tiada');assert(r.ok,r.mesej);assert.equal(r.data.guru.nama,'CIKGU <S>')}G.cache.set('sesi:asing','asing@x');assert.match(G.panggil('mula',{},'asing').mesej,/tiada dalam senarai guru/);
+console.log('Peringatan: semua ujian lulus');

@@ -11,7 +11,7 @@ f[T].X.push(['1','8-Jan-2027','RUMAH SUKAN MERAH','PERJUMPAAN','HALL'],['1','8-J
 class D extends Date{constructor(...a){super(...(a.length?a:['2027-01-10T00:00:00Z']))}static now(){return Date.parse('2027-01-10T00:00:00Z')}}
 const G=buat(f,{ADMIN_EMEL:'admin@x',CLIENT_ID:'c',ADMIN_PASSWORD:'z'},{Date:D});G.pasang();G.gunaRasmi();for(const n of ['admin','p','b'])G.cache.set('sesi:'+n,n+'@x');
 const ok=(a,d,s)=>{const r=G.panggil(a,d,s);assert(r.ok,a+': '+r.mesej+G.ralat.join());return r.data},gagal=(re,a,d,s)=>{const r=G.panggil(a,d,s);assert(!r.ok&&re.test(r.mesej),a+JSON.stringify(r)+G.ralat.join())};
-const segar=()=>{for(const k of ['induk5','guru2','dir:n','murid:n'])G.cache.delete(k)};
+const segar=()=>{for(const k of ['induk5','guru3','dir:n','murid:n'])G.cache.delete(k)};
 const C={kategori:'Sukan & Permainan',kumpulan:'CATUR'},tab=n=>G.buku.get(S).s.find(x=>x.n===n).d;
 // akses
 for(const a of ['senaraiDaftar','daftarMurid','buangMurid']){gagal(/tiada akses/,a,{...C,id:[N5]},'b');gagal(/tiada akses/,a,{...C,kumpulan:'BADMINTON',id:[N5]},'p');gagal(/tidak dikenali/,a,{kategori:'Rumah Sukan',kumpulan:'MERAH',id:[N5]},'admin');gagal(/Sesi/,a,C,'')}

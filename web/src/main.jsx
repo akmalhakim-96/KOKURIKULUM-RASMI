@@ -178,7 +178,7 @@ function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[
   <div><h2 className="text-xl text-slate-900">Log masuk cikgu</h2><p className="text-sm text-slate-600 mt-1">Guna emel sekolah. Tiada kata laluan baharu.</p></div>
   {sedia?<div className="min-h-[44px] flex justify-center"><div ref={ref} className={sibuk?'hidden':''}/>{sibuk&&<p role="status" className="text-sm font-bold text-blue-700 flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin"/>Mengenal pasti cikgu…</p>}</div>:<p className="text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sistem belum disambungkan. Isi API_URL dan CLIENT_ID dalam config.js.</p>}
   {err&&<Ralat>{err}</Ralat>}
-  <p className="text-xs text-slate-500 max-w-[34ch]">Hanya emel @sekolahtinta.edu.my yang ada ID dalam senarai guru boleh masuk.</p></div></div>}
+  <p className="text-xs text-slate-500 max-w-[34ch]">Hanya emel @sekolahtinta.edu.my yang ada dalam senarai guru boleh masuk.</p></div></div>}
 
 /* ---------- aplikasi ---------- */
 function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,setMula]=useState(adaSesi()),[gagal,setGagal]=useState(''),[segar,setSegar]=useState(false);
