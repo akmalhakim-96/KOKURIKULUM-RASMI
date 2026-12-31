@@ -68,6 +68,10 @@ Admin > Jawatan (selepas kata laluan webmaster). Rekod dan tandatangan dalam tab
 - Ringkasan bulanan kepada pengetua: awal bulan, mod rasmi sahaja.
 - **Apps Script, Google Sheet dan Google Cloud masih milik akaun yang memasang sistem ini.** Serah tugas dalam web tidak memindahkan pemilikan itu.
 
+## Panduan dalam web
+
+`web/src/panduan.jsx`: langkah setiap halaman ikut peranan, keluar sekali bagi setiap guru pada setiap peranti, dan boleh dibuka semula dengan butang tanda soal. Sasaran ditanda `data-tur` atau `aria-label`; langkah yang sasarannya tiada dilangkau. Jika butang atau halaman berubah, kemas kini langkahnya.
+
 ## Mod ujian dan rasmi
 
 Admin > Mod sistem (selepas kata laluan webmaster), atau `gunaRasmi` / `gunaUjian` dalam Apps Script. Mod ujian membenarkan tarikh akan datang ditanda.
