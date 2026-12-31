@@ -132,3 +132,13 @@ select{appearance:none;padding-right:2.4rem!important;background-image:url("data
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 .shake{animation:shake .45s ease}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+.kini-minggu{box-shadow:0 16px 28px -18px var(--color-slate-900);animation:kini .7s var(--spring) backwards}
+@keyframes kini{from{transform:scale(.9)}}
+.kotak{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;border:0;border-radius:22px;background:#fff;color:var(--color-slate-900);overflow:auto}
+.kotak[open]{animation:sheet .45s var(--spring) both}.kotak::backdrop{background:rgb(6 24 40/.72);animation:fade .3s}
+.kotak button:not(:disabled):active{transform:scale(.965)}
+.tangga{display:grid;gap:8px}.tangga li{position:relative;padding-left:30px;color:var(--color-slate-500)}
+.tangga li::before{content:"";position:absolute;box-sizing:border-box;left:2px;top:1px;width:18px;height:18px;border-radius:50%;border:2px solid var(--color-slate-300)}
+.tangga .siap::before{background:#047857;border-color:#047857}.tangga .siap::after{content:"";position:absolute;left:8px;top:4px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tangga .kini{color:inherit;font-weight:700}.tangga .kini::before{border:6px solid var(--color-blue-600)}

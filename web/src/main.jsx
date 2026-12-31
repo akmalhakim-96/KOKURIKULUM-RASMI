@@ -10,6 +10,7 @@ import Rekod from './rekod.jsx';
 import {DaftarMurid,RumahSukan} from './daftar.jsx';
 import Direktori from './direktori.jsx';
 import Koko from './koko.jsx';
+import {Jawatan,Peringatan,SerahMasuk} from './jawatan.jsx';
 import {Notis,ButangNotis,keadaan,segarkanNotis} from './notis.jsx';
 import {api,ambil,isi,mulaLama,simpanMula,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat} from './api.js';
 import {Segmen,Bar,Semak,pasangTinta} from './gerak.jsx';
@@ -66,7 +67,7 @@ function Utama({d,buka,go}){const murid=d.kumpulan.reduce((a,k)=>a+k.murid.lengt
  return <div className="stagger space-y-4 md:space-y-6"><Hero nama={d.guru.nama}/>
  <div className={card+' angka-kotak grid grid-cols-2 lg:grid-cols-4 overflow-hidden'}>
   <Stat label="Jumlah murid" value={murid} sub="dalam kumpulan anda"/>
-  <Stat label="Kumpulan" value={d.kumpulan.length} sub={d.guru.admin?'semua kumpulan (admin)':'di bawah anda'}/>
+  <Stat label="Kumpulan" value={d.kumpulan.length} sub={d.guru.admin||d.guru.pengetua?'semua kumpulan':'di bawah anda'}/>
   <Stat label="Perjumpaan ditanda" value={siap} sub="kehadiran disimpan"/>
   <Stat awas label="Belum ditanda" value={lagi.length} sub="perjumpaan yang telah berlaku"/></div>
  <div className="grid lg:grid-cols-[1fr_360px] gap-4 md:gap-6 items-start">
@@ -86,13 +87,14 @@ function Utama({d,buka,go}){const murid=d.kumpulan.reduce((a,k)=>a+k.murid.lengt
 const Title=Kepala;
 
 /* ---------- takwim ---------- */
+const isnin=iso=>{const t=Date.parse(iso+'T00:00:00Z');return t-((new Date(t).getUTCDay()+6)%7)*864e5}; // Isnin minggu itu
 function Takwim({d}){const kat=Object.keys(d.takwim),[c,setC]=useState(d.kumpulan[0]?.kategori||kat[0]);
  return <div className="stagger space-y-4"><Title I={CalendarDays} t="Takwim Kokurikulum" s="Minggu, tarikh dan tempat dibaca terus daripada takwim sekolah."/>
  <Segmen label="Kategori takwim" isi={kat.map(x=>[x,x])} nilai={c} ubah={setC}/>
- {d.takwim[c].length?<div key={c} className="stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 md:gap-4">{d.takwim[c].map(j=>{const lalu=j.tarikh<d.hariIni,ini=j.tarikh===d.hariIni;return <div key={j.minggu} className={'lift rounded-3xl p-4 border bg-white '+(ini?'border-blue-600 border-2':'border-slate-200/80')}>
-  <div className="flex justify-between items-center"><span className="text-[11px] font-black text-slate-500">MINGGU {j.minggu}</span>{(ini||lalu)&&<span className={'text-[11px] font-black '+(ini?'text-blue-700':'text-slate-400')}>{ini?'HARI INI':'SELESAI'}</span>}</div>
-  <div className="text-lg font-black text-slate-900 mt-1">{papar(j.tarikh)}</div><div className="text-xs text-slate-500">{tkh(j.tarikh).hari}{j.jenis==='R'&&' · '+j.aktiviti}</div>
-  <span className={'inline-block mt-2 text-[11px] font-black px-2 py-0.5 rounded-md '+(j.jenis==='S'?'bg-blue-100 text-blue-800':'bg-slate-100 text-slate-600')}>{j.jenis==='S'?'Cikgu tanda':'Rumah sukan'}</span></div>})}</div>:<Kosong>Tiada minggu dalam takwim untuk kategori ini.</Kosong>}</div>}
+ {d.takwim[c].length?<div key={c} className="stagger grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 md:gap-4">{d.takwim[c].map(j=>{const kini=isnin(j.tarikh)===isnin(d.hariIni),ini=j.tarikh===d.hariIni,lalu=!kini&&j.tarikh<d.hariIni,depan=!kini&&!d.takwim[c].some(y=>isnin(y.tarikh)===isnin(d.hariIni))&&j===d.takwim[c].find(y=>y.tarikh>d.hariIni),st=ini?'Hari ini':kini?'Minggu ini':lalu?'✓ Selesai':depan?'Seterusnya':'';return <div key={j.minggu} aria-current={kini?'date':undefined} className={'lift rounded-3xl p-4 '+(kini?'kini-minggu bg-blue-600 text-white':lalu?'bg-slate-100 text-slate-500':depan?'bg-white border-2 border-dashed border-blue-600':'bg-white border border-slate-200/80')}>
+  <div className="flex justify-between items-center"><span className="text-xs font-bold">Minggu {j.minggu}</span>{st&&<span className={'text-xs font-bold '+(kini?'bg-[#FFC928] text-slate-950 rounded-full px-2.5 py-0.5':depan?'text-blue-700':'')}>{st}</span>}</div>
+  <div className={'text-lg font-black mt-1 '+(kini?'':lalu?'text-slate-600':'text-slate-900')}>{papar(j.tarikh)}</div><div className={'text-xs '+(kini?'text-white':'text-slate-500')}>{tkh(j.tarikh).hari}{j.jenis==='R'&&' · '+j.aktiviti}</div>
+  <span className={'inline-block mt-2 text-[11px] font-black px-2 py-0.5 rounded-md '+(kini?'bg-white/20 text-white':j.jenis==='S'?'bg-blue-100 text-blue-800':'bg-slate-200 text-slate-700')}>{j.jenis==='S'?'Cikgu tanda':'Rumah sukan'}</span></div>})}</div>:<Kosong>Tiada minggu dalam takwim untuk kategori ini.</Kosong>}</div>}
 
 /* ---------- kehadiran ---------- */
 const minggu0=(k,d)=>{const s=k.jadual.filter(j=>j.jenis==='S');return (s.find(j=>j.tarikh<=d.hariIni&&!ditanda(k,j.minggu))||s.find(j=>j.tarikh>=d.hariIni)||s[s.length-1])?.minggu};
@@ -104,7 +106,7 @@ function Hadir({d,semak,pilih,setPilih,draf,setDraf,ubah,muat}){
  const w=pilih.w&&k.jadual.some(j=>j.minggu===pilih.w)?pilih.w:minggu0(k,d),j=k.jadual.find(x=>x.minggu===w),kid=k.kategori+k.nama,did=kid+'|'+w;
  const asal=Object.fromEntries(k.murid.map(m=>[m.baris,m.hadir[w-1]])),mark={...asal,...draf[did]};
  const berubah=k.murid.some(m=>mark[m.baris]!==asal[m.baris]),hadir=k.murid.filter(m=>mark[m.baris]===true).length,belum=k.murid.filter(m=>mark[m.baris]===null).length;
- const rumah=j?.jenis==='R',depan=j&&d.mod==='RASMI'&&j.tarikh>d.hariIni,kunci=rumah||depan||!!sibuk,adaRekod=k.murid.some(m=>asal[m.baris]!==null);
+ const rumah=j?.jenis==='R',depan=j&&d.mod==='RASMI'&&j.tarikh>d.hariIni,kunci=rumah||depan||!!sibuk||!!k.baca,adaRekod=k.murid.some(m=>asal[m.baris]!==null);
  const set=o=>{setDraf(x=>({...x,[did]:{...x[did],...o}}));setMsg(null)};
  const buang=()=>setDraf(({[did]:_,...x})=>x);
  const hantar=async(aksi)=>{setSibuk(aksi);setMsg(null);
@@ -115,6 +117,7 @@ function Hadir({d,semak,pilih,setPilih,draf,setDraf,ubah,muat}){
   {d.kumpulan.length>1&&<select aria-label="Pilih kumpulan" value={kid} onChange={e=>setPilih({k:e.target.value})} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold bg-white max-w-full">{Object.keys(d.takwim).map(c=>{const g=d.kumpulan.filter(x=>x.kategori===c);return g.length>0&&<optgroup key={c} label={c}>{g.map(x=><option key={x.nama} value={x.kategori+x.nama}>{x.nama}</option>)}</optgroup>})}</select>}</Title>
  {k.jadual.length>0?<div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Pilih minggu">{k.jadual.map(x=>{const on=x.minggu===w,ok=x.jenis==='S'&&ditanda(k,x.minggu);return <button key={x.minggu} aria-pressed={on} aria-label={'Minggu '+x.minggu} onClick={()=>setPilih({k:kid,w:x.minggu})} className={'shrink-0 w-[68px] py-2 rounded-2xl text-center border cursor-pointer '+(on?'bg-blue-600 border-blue-600 text-white':ok?'bg-emerald-50 border-emerald-200 text-emerald-800':x.jenis==='R'?'bg-slate-100 border-slate-200 text-slate-500':'bg-white border-slate-200 text-slate-700')}><span className="block text-sm font-black">M{x.minggu}{ok&&' ✓'}</span><span className="block text-[11px] font-semibold">{tkh(x.tarikh).d} {tkh(x.tarikh).m}</span></button>})}</div>:<Kosong>Kumpulan ini tiada dalam takwim.</Kosong>}
  {rumah&&<div className="rounded-2xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold p-3">Minggu rumah sukan ({j.aktiviti}). Ketua rumah sukan yang merekod, cikgu tidak perlu tanda.</div>}
+ {k.baca&&!rumah&&<div className="rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs font-bold p-3">Paparan sahaja. Kehadiran ditanda oleh cikgu penasihat.</div>}
  {depan&&!rumah&&<div className="rounded-2xl bg-amber-50 border border-amber-300 text-amber-800 text-xs font-bold p-3">Perjumpaan ini belum berlaku. Kehadiran boleh ditanda mulai {papar(j.tarikh)}.</div>}
  {!k.murid.length?<Kosong>Belum ada nama murid dalam tab {k.nama}. Nama akan muncul selepas diisi dalam Google Sheet.</Kosong>:j&&!rumah&&<>
  <Semak d={semak}/><div className={card+' p-3 flex flex-wrap items-center gap-2'}><span className="text-xs font-bold text-slate-500 mr-auto px-1"><b className="text-slate-900">{hadir}</b> hadir daripada {k.murid.length}{belum>0&&' · '+belum+' belum ditanda'}</span>
@@ -125,7 +128,7 @@ function Hadir({d,semak,pilih,setPilih,draf,setDraf,ubah,muat}){
   <div className="w-9 h-9 rounded-full bg-blue-50 text-blue-700 font-black text-xs flex items-center justify-center shrink-0">{i+1}</div>
   <div className="mr-auto min-w-0"><div className="text-sm font-bold text-slate-900 break-words">{m.nama}</div><div className="text-xs text-slate-500">{m.kelas}</div></div>
   <button data-v={String(v)} disabled={kunci} aria-label={m.nama+': '+(v===null?'belum ditanda':v?'hadir':'tidak hadir')} onClick={()=>set({[m.baris]:v!==true})} className={'tanda w-24 shrink-0 py-2.5 rounded-xl text-xs font-black border cursor-pointer disabled:opacity-60 '+(v===null?'bg-white text-slate-500 border-dashed border-slate-300':v?'bg-emerald-50 text-emerald-700 border-emerald-300':'bg-rose-50 text-rose-700 border-rose-200')}>{v===null?'Tanda':v?'Hadir':'Tidak Hadir'}</button></div>})}</div>
- {adaRekod&&!depan&&(sah?<div className={card+' p-3 flex flex-wrap items-center gap-2'}><span className="mr-auto text-xs font-bold text-slate-700 px-1">Padam kehadiran semua murid untuk minggu {w}?</span><button onClick={()=>setSah(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-black cursor-pointer">Batal</button><button disabled={!!sibuk||!semak.segar} onClick={()=>hantar('padam')} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black cursor-pointer disabled:opacity-40">{sibuk==='padam'?'Memadam…':'Ya, padam'}</button></div>
+ {adaRekod&&!depan&&!k.baca&&(sah?<div className={card+' p-3 flex flex-wrap items-center gap-2'}><span className="mr-auto text-xs font-bold text-slate-700 px-1">Padam kehadiran semua murid untuk minggu {w}?</span><button onClick={()=>setSah(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-black cursor-pointer">Batal</button><button disabled={!!sibuk||!semak.segar} onClick={()=>hantar('padam')} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-black cursor-pointer disabled:opacity-40">{sibuk==='padam'?'Memadam…':'Ya, padam'}</button></div>
   :<button onClick={()=>setSah(true)} className="text-xs font-bold text-rose-700 inline-flex items-center gap-1.5 px-2 py-2 cursor-pointer"><Trash2 className="w-4 h-4"/>Padam kehadiran minggu ini</button>)}</>}
  </div>}
 
@@ -183,7 +186,7 @@ function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[
 /* ---------- aplikasi ---------- */
 function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,setMula]=useState(adaSesi()),[gagal,setGagal]=useState(''),[segar,setSegar]=useState(false);
  const [tab,setTab]=useState('utama'),[drawer,setDrawer]=useState(false),[bell,setBell]=useState(false),[pilih,setPilih]=useState({}),[draf,setDraf]=useState({});
- const [cfg,setCfgState]=useState(CFG),[admin,setAdmin]=useState(false);
+ const [cfg,setCfgState]=useState(CFG),[admin,setAdmin]=useState(false),[bhg,setBhg]=useState('tetapan'),[terbuka,setTerbuka]=useState(!window.pembuka),[baik,setBaik]=useState('');
  const [notis,setNotis]=useState(false),[stNotis,setStNotis]=useState('');
  const [drawerOn,drawerOut]=usePresence(drawer),[bellOn,bellOut]=usePresence(bell,200);
  CFG=cfg;
@@ -202,6 +205,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const emelNotis=d?.notis?d.guru.emel:'';
  useEffect(()=>{setNotis(false);if(!emelNotis)return;let on=true;keadaan(emelNotis).then(x=>{if(!on)return;setStNotis(x);if(x==='hidup')segarkanNotis().catch(()=>{});else setNotis(true)});return()=>{on=false}},[emelNotis]);
  // Sediakan senarai rujukan semasa cikgu masih di halaman Utama
+ useEffect(()=>{window.pembuka?.then(()=>setTimeout(()=>setTerbuka(true),900))},[]); // dialog menunggu pembuka logo selesai
  const siapSedia=!!d?.direktori;useEffect(()=>{if(!siapSedia)return;const t=setTimeout(async()=>{try{const x=await ambil('direktori');if(x.senarai)isi('kokurikulum',undefined,{senarai:x.senarai});if(d.guru.rumah?.length)await ambil('rumahSukan',{rumah:d.guru.rumah[0]});if(d.guru.admin||d.guru.hrt){const {kelas}=await ambil('kelasKoko');if(kelas.length===1)await ambil('kelasKoko',{kelas:kelas[0]})}}catch{/* halaman itu akan mengambilnya sendiri */}},1500);return()=>clearTimeout(t)},[siapSedia]);
  useEffect(()=>{if(tab==='hadir'&&segarD.ok&&Date.now()-masaD.current>120000)semakSemula()},[tab]);
  const belumSimpan=Object.keys(draf).length>0;
@@ -216,7 +220,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const item=(id,l,I)=> <button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)} className={'sisi relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-left cursor-pointer '+(tab===id?'text-slate-950 font-black':'text-slate-200 hover:bg-white/10 font-medium')}>{tab===id&&<span className="pill bg-[#FFC928]"/>}<I className="relative w-4 h-4"/><span className="relative">{l}</span></button>;
  const side=<div className="h-full w-72 bg-[#082036] text-white flex flex-col">
   <div className="p-5 border-b border-slate-800 flex items-center gap-3"><Logo/><div><div className="font-black text-sm uppercase">{CFG.nama}</div><div className="text-xs text-blue-300 font-bold ">{CFG.kod}</div></div></div>
-  <nav className="p-3 space-y-1">{NAV.map(x=>item(...x))}{d.daftar&&(d.kumpulan.length>0||d.guru.hrt)&&item('daftar','Daftar Murid',UserPlus)}{d.guru.rumah?.length>0&&item('rumah','Rumah Sukan',Flag)}{d.kokurikulum&&item('koko','Senarai Kokurikulum',Layers)}{d.direktori&&item('direktori','Penasihat & Murid',BookUser)}</nav>
+  <nav className="p-3 space-y-1">{NAV.map(x=>item(...x))}{d.daftar&&(d.kumpulan.some(k=>!k.baca)||d.guru.hrt)&&item('daftar','Daftar Murid',UserPlus)}{d.guru.rumah?.length>0&&item('rumah','Rumah Sukan',Flag)}{d.kokurikulum&&item('koko','Senarai Kokurikulum',Layers)}{d.direktori&&item('direktori','Penasihat & Murid',BookUser)}</nav>
   <div className="mt-auto p-3 border-t border-slate-800 space-y-1">{d.guru.admin&&item('admin','Admin',Lock)}<button onClick={keluar} className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-left text-slate-300 hover:bg-white/10 font-medium cursor-pointer"><LogOut className="w-4 h-4"/>Log keluar</button></div></div>;
  return <div data-sedia className="min-h-screen flex">
   <aside className="hidden lg:block sticky top-0 h-screen shrink-0">{side}</aside>
@@ -224,17 +228,19 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
   <div className="flex-1 min-w-0">
    <header className="vt-head sticky top-0 z-30 backdrop-blur-md bg-white/85 border-b border-slate-200/80 px-3.5 md:px-8 h-16 flex items-center gap-3">
     <button aria-label="Menu" onClick={()=>setDrawer(true)} className="lg:hidden p-2 rounded-xl border border-slate-200 cursor-pointer"><Menu className="w-5 h-5"/></button>
-    <div className="mr-auto min-w-0"><div className="text-xs font-black uppercase text-slate-900 truncate">{d.guru.nama}</div><div className="text-[11px] font-bold text-slate-500 truncate">Sesi {CFG.tahun} • <span className="text-blue-600">{d.guru.admin?'Admin':d.kumpulan.map(k=>k.nama).join(', ')||'Tiada kumpulan'}</span></div></div>
+    <div className="mr-auto min-w-0"><div className="text-xs font-black uppercase text-slate-900 truncate">{d.guru.nama}</div><div className="text-[11px] font-bold text-slate-500 truncate">Sesi {CFG.tahun} • <span className="text-blue-600">{d.guru.admin?'Admin':d.guru.pengetua?'Pengetua':d.kumpulan.map(k=>k.nama).join(', ')||'Tiada kumpulan'}</span></div></div>
     <button aria-label="Muat semula data" disabled={segar} onClick={segarkan} className="p-2 rounded-2xl border border-slate-200 cursor-pointer"><RefreshCw className={'w-4 h-4 '+(segar?'animate-spin':'')}/></button>
     <button aria-label="Pemberitahuan" aria-expanded={bell} onClick={()=>setBell(!bell)} className="relative p-2 rounded-2xl border border-slate-200 cursor-pointer"><Bell className={'w-4 h-4 '+(lagi.length?'ring-bell':'')}/>{lagi.length>0&&<span className="dot absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500"/>}</button>
     <div aria-hidden="true" className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs font-black flex items-center justify-center shrink-0">{awal}</div>
     {bellOn&&<div className={(bellOut?'closing ':'')+"pop absolute right-3 top-14 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3.5 text-xs space-y-1.5"}><b className="block">Pemberitahuan</b>{lagi.length>0&&<p className="text-rose-700 font-bold">{lagi.length} perjumpaan belum ditanda.</p>}{next&&<p className="text-slate-600">Seterusnya: {next.k.nama}, minggu {next.j.minggu}, {papar(next.j.tarikh)}{next.j.jenis==='R'?' (rumah sukan)':next.j.tempat?' di '+next.j.tempat:''}.</p>}{!lagi.length&&!next&&<p className="text-slate-600">Tiada pemberitahuan.</p>}{d.notis&&<ButangNotis st={stNotis} buka={()=>{setBell(false);setNotis(true)}}/>}</div>}
    </header>
+   {d.serah&&terbuka&&<SerahMasuk key={d.serah.id+d.serah.peranan} s={d.serah} siap={async m=>{await muat();setBaik(m);setTimeout(()=>setBaik(''),6000)}}/>}
    {d.mod==='UJIAN'&&<div className="bg-[#FFC928] text-slate-950 text-xs font-black text-center px-3 py-1.5">MOD UJIAN: tarikh akan datang boleh ditanda. Padam rekod ujian selepas mencuba.</div>}
    <main className="vt-page max-w-[1280px] mx-auto px-3.5 md:px-8 py-4 md:py-6 pb-28 md:pb-10">
-    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,semak:{x:d,segar:!!segarD.ok,err:segarD.err,muat:semakSemula},pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='koko'&&<Koko/>}{tab==='direktori'&&<Direktori/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<div className="space-y-4"><Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>{admin&&d.tukarMod&&<Mod mod={d.mod} siap={muat} kunci={()=>setAdmin(false)}/>}</div>}
+    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,semak:{x:d,segar:!!segarD.ok,err:segarD.err,muat:semakSemula},pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='koko'&&<Koko/>}{tab==='direktori'&&<Direktori/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<div className="space-y-4">{admin&&d.jawatan&&<><Title t="Admin" s="Tetapan, pemegang jawatan dan peringatan kepada cikgu."/><Segmen label="Bahagian admin" isi={[['tetapan','Tetapan'],['jawatan','Jawatan'],['peringatan','Peringatan']]} nilai={bhg} ubah={setBhg}/></>}{admin&&bhg==='jawatan'&&d.jawatan?<Jawatan kunci={()=>setAdmin(false)}/>:admin&&bhg==='peringatan'&&d.jawatan?<Peringatan kunci={()=>setAdmin(false)}/>:<><Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>{admin&&d.tukarMod&&<Mod mod={d.mod} siap={muat} kunci={()=>setAdmin(false)}/>}</>}</div>}
    </main></div>
-  {notis&&<Notis kunci={d.notis} emel={d.guru.emel} st={stNotis} setSt={setStNotis} tutup={()=>setNotis(false)}/>}
+  {notis&&terbuka&&!d.serah&&<Notis kunci={d.notis} emel={d.guru.emel} st={stNotis} setSt={setStNotis} tutup={()=>setNotis(false)}/>}
+  {baik&&<div role="status" className="pop fixed z-50 bottom-24 md:bottom-6 inset-x-4 md:left-auto md:w-96 rounded-2xl bg-emerald-700 text-white text-sm font-bold p-4 shadow-xl">✓ {baik}</div>}
   {toast&&<div className="fixed z-50 bottom-24 md:bottom-6 inset-x-4 md:left-auto md:w-96"><Ralat>{toast}</Ralat></div>}
   <nav aria-label="Navigasi" className="vt-bar md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))]"><div className="relative flex"><span aria-hidden="true" className="bawah-tanda" style={{transform:`translateX(${(NAV.findIndex(x=>x[0]===tab)+5)%5*100}%)`}}><i/></span>
    {[...NAV,['more','Lagi',Menu]].map(([id,l,I])=>{const on=tab===id||id==='more'&&!NAV.some(x=>x[0]===tab);return <button key={id} aria-current={tab===id?'page':undefined} onClick={()=>id==='more'?setDrawer(true):go(id)} className="flex-1 min-w-0 flex flex-col items-center gap-1 pt-1.5 pb-1 rounded-xl cursor-pointer"><I className={'w-5 h-5 transition-colors duration-300 '+(on?'text-white':'text-slate-500')}/><span className={'text-[11px] whitespace-nowrap transition-colors duration-300 '+(on?'font-bold text-blue-800':'font-medium text-slate-600')}>{id==='rekod'?'Rekod':l}</span></button>})}</div></nav>

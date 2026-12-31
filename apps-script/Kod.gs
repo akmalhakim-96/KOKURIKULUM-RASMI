@@ -44,7 +44,7 @@ function doPost(e) {
     if (b.aksi === 'sijilSukan') return jawab_({ ok: true, data: sijilSukan_(d) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
-    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_, tambahMurid: tambahMurid_, buangTambahan: buangTambahan_, direktori: direktori_, kokurikulum: kokurikulum_, tukarMod: tukarMod_ };
+    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_, tambahMurid: tambahMurid_, buangTambahan: buangTambahan_, direktori: direktori_, kokurikulum: kokurikulum_, tukarMod: tukarMod_, jawatan: jawatan_, cariPenerima: cariPenerima_, serahJawatan: serahJawatan_, batalSerah: batalSerah_, emelSerah: emelSerah_, sahSerah: sahSerah_, sahGanti: sahGanti_, terimaSerah: terimaSerah_, sambungTelegram: sambungTelegram_, peringatan: peringatan_, ulangPeringatan: ulangPeringatan_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, b.aksi)) throw ralat_('Permintaan tidak dikenali.');
     return jawab_({ ok: true, data: aksi[b.aksi](guru, d, b.sesi) });
   } catch (x) {
@@ -101,12 +101,15 @@ function adakahAdmin_(emel) {
   return sifat_('ADMIN_EMEL').toLowerCase().split(',').map(function (x) { return x.trim(); }).indexOf(emel) >= 0;
 }
 /** Pengenalan guru ialah emel sekolah yang disahkan oleh Google. ID GURU tidak diperlukan. */
+function lihatSemua_(guru) { return guru.admin || guru.pengetua; }
 function cariGuru_(emel) {
   emel = String(emel).trim().toLowerCase();
   var cari = function (segar) { return senaraiGuru_(segar).filter(function (x) { return x.emel === emel; })[0]; }, g = cari(false);
   if (!g) g = cari(true); // mungkin baru ditambah
+  var t = pengetua_();
+  if (!g && t && t.emel === emel) { g = { nama: t.nama, penuh: '', jawatan: 'PENGETUA', emel: emel, unit: {}, hrt: '', rumah: [] }; Object.keys(LAJUR_GURU).forEach(function (x) { g.unit[x] = ''; }); }
   if (!g) throw ralat_('Emel ini tiada dalam senarai guru penasihat. Hubungi penyelaras kokurikulum.', 'SESI');
-  g.admin = adakahAdmin_(emel);
+  g.admin = adakahAdmin_(emel); g.pengetua = !g.admin && !!t && t.emel === emel; // pengetua: lihat semua, tidak boleh mengubah
   return g;
 }
 
@@ -212,15 +215,15 @@ function mula_(guru) {
   var takwim = bacaTakwim_(), kumpulan = [], semua = {}, kenal = kenal_();
   Object.keys(RASMI).forEach(function (kat) {
     semua[kat] = jadual_(takwim, kat, '');
-    if (!guru.admin && !guru.unit[kat]) return;
+    if (!lihatSemua_(guru) && !guru.unit[kat]) return;
     var tab = tabKumpulan_(SpreadsheetApp.openById(idSheet_(kat)));
-    var boleh = kumpulanGuru_(guru, kat, tab.map(function (s) { return s.getName(); }));
+    var nama = tab.map(function (s) { return s.getName(); }), milik = kumpulanGuru_(guru, kat, nama), boleh = lihatSemua_(guru) ? nama : milik;
     tab.forEach(function (sh) {
       if (boleh.indexOf(sh.getName()) < 0) return;
-      kumpulan.push({ kategori: kat, nama: sh.getName(), jadual: jadual_(takwim, kat, sh.getName()), murid: bacaMurid_(sh).murid.map(function (m) { m.id = kenal(m.nama, m.kelas); return m; }) });
+      kumpulan.push({ kategori: kat, nama: sh.getName(), baca: milik.indexOf(sh.getName()) < 0, jadual: jadual_(takwim, kat, sh.getName()), murid: bacaMurid_(sh).murid.map(function (m) { m.id = kenal(m.nama, m.kelas); return m; }) });
     });
   });
-  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, hrt: guru.hrt, rumah: rumahGuru_(guru) }, daftar: true, direktori: true, kokurikulum: true, tukarMod: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
+  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, pengetua: guru.pengetua, hrt: guru.hrt, rumah: rumahGuru_(guru) }, serah: serahUntuk_(guru.emel), jawatan: true, daftar: true, direktori: true, kokurikulum: true, tukarMod: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
 }
 function sasaran_(guru, d) {
   var ss = SpreadsheetApp.openById(idSheet_(d.kategori)), minggu = Number(d.minggu);
@@ -270,12 +273,16 @@ function padam_(guru, d) {
 }
 
 /* ---------- admin dan tetapan ---------- */
+/** Kata laluan yang ditetapkan melalui serah tugas disimpan sebagai cap (ADMIN_HASH), tidak boleh dibaca semula. */
+function capKata_(kata, garam) { var x = garam + '|' + kata; for (var i = 0; i < 300; i++) x = b64u_(u8_(Utilities.computeHmacSha256Signature(x, garam))); return x; }
+function kataBetul_(kata) { var h = sifat_('ADMIN_HASH').split(':'), x = String(kata || ''); return !!x && (h.length === 2 ? capKata_(x, h[0]) === h[1] : x === sifat_('ADMIN_PASSWORD')); }
+function buka_(guru, s) { if (!guru.admin || !CacheService.getScriptCache().get('admin:' + s)) throw ralat_('Masukkan kata laluan admin dahulu.', 'KUNCI'); }
 function admin_(guru, d, s) {
   if (!guru.admin) throw ralat_('Akaun ini bukan admin.');
   var c = CacheService.getScriptCache(), k = 'cuba:' + guru.emel, n = Number(c.get(k) || 0);
   if (n >= 5) throw ralat_('Terlalu banyak cubaan. Tunggu 15 minit.');
-  if (!sifat_('ADMIN_PASSWORD')) throw ralat_('ADMIN_PASSWORD belum diisi dalam Script properties.');
-  if (String(d.kataLaluan || '') !== sifat_('ADMIN_PASSWORD')) { c.put(k, String(n + 1), 900); throw ralat_('Kata laluan salah.'); }
+  if (!sifat_('ADMIN_HASH') && !sifat_('ADMIN_PASSWORD')) throw ralat_('ADMIN_PASSWORD belum diisi dalam Script properties.');
+  if (!kataBetul_(d.kataLaluan)) { c.put(k, String(n + 1), 900); throw ralat_('Kata laluan salah.'); }
   c.remove(k); c.put('admin:' + s, '1', 3600);
   return true;
 }
@@ -289,7 +296,7 @@ function bacaTetapan_() {
   return o;
 }
 function simpanTetapan_(guru, d, s) {
-  if (!guru.admin || !CacheService.getScriptCache().get('admin:' + s)) throw ralat_('Masukkan kata laluan admin dahulu.', 'KUNCI');
+  buka_(guru, s);
   var sh = tabTetapan_(); if (!sh) throw ralat_('Sistem belum dipasang. Jalankan fungsi pasang() dalam Apps Script.');
   var baris = KUNCI_TETAPAN.map(function (k) {
     var v = String(d[k] === undefined || d[k] === null ? '' : d[k]), gambar = k === 'logo' || k === 'gambar';
@@ -490,7 +497,7 @@ function hantar_(guru, d) {
 
 /** Cikgu nampak hantaran sendiri dan rekod LULUS murid dalam kumpulannya. Admin nampak semua. */
 function penapisRekod_(guru) {
-  if (guru.admin) return function () { return true; };
+  if (lihatSemua_(guru)) return function () { return true; };
   var tab = {}, murid = {}, semua = semuaMurid_(), kenal = kenal_();
   semua.forEach(function (m) { (tab[m[3]] = tab[m[3]] || {})[m[4]] = true; });
   Object.keys(tab).forEach(function (k) { tab[k] = kumpulanGuru_(guru, k, Object.keys(tab[k])); });
@@ -502,7 +509,7 @@ function rekod_(guru) {
   return bacaRekod_(tabRekod_()).concat(lulusIbuBapa_()).filter(penapisRekod_(guru)).map(function (r) {
     var o = { ibuBapa: !!r.ibuBapa }; MEDAN.forEach(function (m) { o[m] = r[m]; });
     o.idMurid = kenal(r.nama, r.kelas); o.no = Number(r.no); o.saya = r.emel === guru.emel; delete o.emel;
-    if (!guru.admin) delete o.skor; else { var mk = markahRekod_(r); if (mk) { o.skorPenglibatan = mk.penglibatan; o.skor = mk.pencapaian; } }
+    if (!lihatSemua_(guru)) delete o.skor; else { var mk = markahRekod_(r); if (mk) { o.skorPenglibatan = mk.penglibatan; o.skor = mk.pencapaian; } }
     return o;
   });
 }
@@ -1048,7 +1055,7 @@ function kokurikulum_(guru, d) {
   if (!d.kumpulan) return { senarai: senaraiPenuh_().senarai };
   var sh = tabKumpulan_(SpreadsheetApp.openById(idSheet_(d.kategori))).filter(function (s) { return s.getName() === d.kumpulan; })[0];
   if (!sh) throw ralat_('Kumpulan tidak dikenali.');
-  var boleh = kumpulanGuru_(guru, d.kategori, [d.kumpulan]).length > 0;
+  var boleh = lihatSemua_(guru) || kumpulanGuru_(guru, d.kategori, [d.kumpulan]).length > 0;
   return {
     kehadiran: boleh, minggu: boleh ? jadual_(bacaTakwim_(), d.kategori, d.kumpulan).map(function (m) { return { minggu: m.minggu, tarikh: m.tarikh }; }) : [],
     penasihat: senaraiGuru_().filter(function (g) { return padan_(g.unit[d.kategori], [d.kumpulan]).length; }).map(function (g) { return g.nama; }),
@@ -1082,8 +1089,8 @@ function markahRekod_(r) {
 }
 function laporan_(guru, d) {
   var hrt = guru.hrt.split(/[,;\n]/).filter(kunci_);
-  if (!guru.admin && !hrt.length) throw ralat_('Laporan hanya untuk HRT dan admin. Minta admin isi KELAS HRT anda dalam senarai guru.');
-  var boleh = function (kelas) { return !!kunci_(kelas) && (guru.admin || hrt.some(function (h) { return samaKelas_(h, kelas); })); };
+  if (!lihatSemua_(guru) && !hrt.length) throw ralat_('Laporan hanya untuk HRT dan admin. Minta admin isi KELAS HRT anda dalam senarai guru.');
+  var boleh = function (kelas) { return !!kunci_(kelas) && (lihatSemua_(guru) || hrt.some(function (h) { return samaKelas_(h, kelas); })); };
   if (!d.kelas) {
     var ada = [];
     semuaMurid_().forEach(function (m) { if (boleh(m[1]) && !ada.some(function (x) { return samaKelas_(x, m[1]); })) ada.push(m[1]); });
@@ -1358,6 +1365,12 @@ function pasangTelegram() {
   console.log('Buka pautan ini dalam telefon atau komputer (sah 1 jam) dan tekan Start:\nhttps://t.me/' + bot.username + '?start=' + kod);
 }
 /** Semak sambungan tanpa mendedahkan token atau alamat rahsia. */
+/** Koordinator baharu menyambungkan Telegramnya sendiri dari halaman Admin. */
+function sambungTelegram_(guru, d, s) {
+  buka_(guru, s); if (!sifat_('TELEGRAM_TOKEN') || !sifat_('TELEGRAM_RAHSIA')) throw ralat_('Bot Telegram belum dipasang.');
+  var kod = Utilities.getUuid().replace(/-/g, ''), bot = tg_('getMe'); CacheService.getScriptCache().put('tg:kod', kod, 3600);
+  return { pautan: 'https://t.me/' + bot.username + '?start=' + kod };
+}
 function semakTelegram() {
   var w = tg_('getWebhookInfo');
   console.log('Webhook: ' + (w.url ? 'ada' : 'tiada') + '\nTertunggak: ' + w.pending_update_count + '\nRalat terakhir: ' + (w.last_error_message || 'tiada') + '\nAkaun admin: ' + (sifat_('TELEGRAM_CHAT') ? 'disambung' : 'belum'));
@@ -1417,8 +1430,37 @@ function emelPeringatan_(g) {
 function tabEmel_() {
   var id = sifat_('DATABASE'); if (!id) throw new Error('Jalankan pasang() dahulu.');
   var ss = SpreadsheetApp.openById(id), sh = ss.getSheetByName('EMEL');
-  if (!sh) { sh = ss.insertSheet('EMEL'); sh.getRange(1, 1, 1, 5).setValues([['HARI', 'EMEL', 'STATUS', 'MASA', 'BUTIRAN']]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet('EMEL'); sh.setFrozenRows(1); }
+  if (sh.getRange(1, 6).getDisplayValues()[0][0] !== 'TELEFON') sh.getRange(1, 1, 1, 6).setValues([['HARI', 'EMEL', 'STATUS', 'MASA', 'BUTIRAN', 'TELEFON']]).setFontWeight('bold');
   return sh;
+}
+/** Keadaan notifikasi telefon setiap guru selepas penghantaran: DIHANTAR | GAGAL | (tiada = belum pasang). */
+function telefon_(hari) { var o = {}; bacaLanggan_(tabLanggan_()).forEach(function (x) { if (o[x.emel] !== 'DIHANTAR') o[x.emel] = x.hantar === hari ? 'DIHANTAR' : 'GAGAL'; }); return o; }
+/** Keputusan terkini setiap guru pada satu hari penghantaran. */
+function hasilPeringatan_(hari) {
+  var sh = tabEmel_(), nama = {}, ikut = {}; senaraiGuru_().forEach(function (g) { nama[g.emel] = g.nama; });
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getDisplayValues().forEach(function (r) { if (r[0] === hari) ikut[r[1]] = { nama: nama[r[1]] || r[1], emel: r[1], status: r[2], masa: r[3], butir: r[4], telefon: r[5] }; });
+  return Object.keys(ikut).map(function (e) { return ikut[e]; });
+}
+function laporPeringatan_(hari) {
+  var v = hasilPeringatan_(hari), g = v.filter(function (x) { return x.status !== 'DIHANTAR'; }), t = v.filter(function (x) { return x.telefon === 'DIHANTAR'; }), n = v.filter(function (x) { return x.telefon !== 'DIHANTAR'; }), o = koordinator_(), senarai = function (y) { return html_(y.map(function (x) { return x.nama; }).join(', ')); };
+  surat_(o, 'Laporan peringatan kokurikulum: ' + tarikhPenuh_(hari), '<p>Peringatan kokurikulum hari ini sudah dihantar kepada cikgu.</p><ul><li><b>' + (v.length - g.length) + ' daripada ' + v.length + '</b> emel berjaya dihantar</li><li><b>' + t.length + ' daripada ' + v.length + '</b> telefon menerima notifikasi</li></ul>' +
+    (g.length ? '<p><b>Emel gagal:</b> ' + senarai(g) + '. Semak ejaan emel dalam senarai guru, kemudian tekan Hantar semula di Admin › Peringatan.</p>' : '') + (n.length ? '<p><b>Belum menerima notifikasi telefon:</b> ' + senarai(n) + '.</p>' : '') + '<p>Emel ini dihantar kepada anda sebagai Koordinator Koko.</p>');
+}
+function peringatan_(guru, d) {
+  adminSahaja_(guru);
+  var sh = tabEmel_(), hari = {}, kini = hariIni_(), depan = [];
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) { if (/^\d{4}-\d\d-\d\d$/.test(r[0])) hari[r[0]] = true; });
+  bacaTakwim_().forEach(function (t) { HARI_PERINGATAN.forEach(function (n) { var x = tambahHari_(t.tarikh, -n); if (x > kini && depan.indexOf(x) < 0) depan.push(x); }); });
+  var senarai = Object.keys(hari).sort().reverse().slice(0, 12), pilih = senarai.indexOf(d.hari) >= 0 ? d.hari : senarai[0] || '';
+  return { hari: senarai, pilih: pilih, kini: kini, hasil: pilih ? hasilPeringatan_(pilih) : [], depan: depan.sort()[0] || '', hidup: ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'hantarPeringatan'; }) };
+}
+/** Hanya peringatan hari ini, dan hanya kepada yang gagal. */
+function ulangPeringatan_(guru, d, s) {
+  buka_(guru, s); var kini = hariIni_();
+  if (!hasilPeringatan_(kini).some(function (x) { return x.status !== 'DIHANTAR'; })) throw ralat_('Tiada emel gagal untuk hari ini.');
+  try { hantarPeringatan(); } catch (x) { console.error(String(x && x.message || x)); }
+  return peringatan_(guru, { hari: kini });
 }
 /** Dijalankan automatik setiap pagi. Selamat dijalankan semula: guru yang sudah menerima emel hari ini dilangkau. */
 function hantarPeringatan() {
@@ -1431,8 +1473,8 @@ function hantarPeringatan() {
     var ikut = {}, push = { berjaya: 0, gagal: 0 };
     senarai.forEach(function (g) { ikut[g.emel] = notisPeringatan_(g); });
     try { push = kirimPush_(ikut, hari); } catch (x) { push.gagal = 1; console.error(x && x.stack || x); }
-    var sh = tabEmel_(), akhir = sh.getLastRow();
-    if (akhir > 1) sh.getRange(2, 1, akhir - 1, 3).getDisplayValues().forEach(function (r) { if (r[0] === hari && r[2] === 'DIHANTAR') sudah[r[1]] = true; });
+    var sh = tabEmel_(), akhir = sh.getLastRow(), tel = telefon_(hari);
+    if (akhir > 1) sh.getRange(2, 1, akhir - 1, 6).getDisplayValues().forEach(function (r, i) { if (r[0] !== hari) return; if (r[2] === 'DIHANTAR') sudah[r[1]] = true; if (r[5] !== (tel[r[1]] || 'TIADA')) sh.getRange(i + 2, 6).setValue(tel[r[1]] || 'TIADA'); });
     senarai.forEach(function (g) {
       if (sudah[g.emel]) return;
       var status = 'DIHANTAR', butir = g.acara.map(function (a) { return a.tarikh + ' ' + a.nama; }).join('; ');
@@ -1442,9 +1484,11 @@ function hantarPeringatan() {
       } catch (x) { status = 'GAGAL'; butir = String(x && x.message || x); gagal++; }
       akhir++;
       if (akhir > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 200);
-      sh.getRange(akhir, 1, 1, 5).setNumberFormat('@').setValues([[hari, g.emel, status, masa_(), butir]]);
+      sh.getRange(akhir, 1, 1, 6).setNumberFormat('@').setValues([[hari, g.emel, status, masa_(), butir, tel[g.emel] || 'TIADA']]);
       SpreadsheetApp.flush();
     });
+    // Laporan kepada Koordinator Koko yang sedang bertugas
+    if (kira + gagal) try { laporPeringatan_(hari); } catch (x) { console.error('Laporan peringatan: ' + String(x && x.message || x)); }
     console.log('Emel dihantar: ' + kira + ', gagal: ' + gagal + '. Notifikasi telefon: ' + push.berjaya + ', gagal: ' + push.gagal);
   } finally { kunci.releaseLock(); }
   // Ralat di sini membuat Google memaklumkan pemilik skrip
@@ -1654,6 +1698,185 @@ function notisPeringatan_(g) {
   });
 }
 
+/* ---------- jawatan: Koordinator Koko dan Pengetua ---------- */
+/*
+ * Akses koordinator = ADMIN_EMEL dalam Script properties (tidak boleh diubah melalui Google Sheet). Pengetua = tab JAWATAN, lihat sahaja.
+ * KOKO     : koordinator menandatangani -> koordinator baharu menerima dan menetapkan kata laluan -> pengetua dimaklumkan.
+ * PENGETUA : koordinator menandatangani -> pengetua lama mengesahkan -> pengetua baharu dimaklumkan dan menerima.
+ *            Pengetua lama tidak menjawab selama HARI_GANTI hari: koordinator boleh mengesahkan bagi pihaknya, dengan sebab dan tandatangan.
+ * Kata laluan tidak pernah dihantar melalui emel.
+ */
+var HARI_GANTI = 3, LAJUR_SERAH = ['ID', 'JAWATAN', 'DARI', 'EMEL DARI', 'KEPADA', 'EMEL KEPADA', 'OLEH', 'EMEL OLEH', 'MASA', 'STATUS', 'DISAHKAN OLEH', 'MASA SAH', 'SEBAB', 'MASA SIAP', 'EMEL', 'TANDATANGAN', 'TANDATANGAN SAH'];
+var MEDAN_SERAH = ['id', 'jawatan', 'dari', 'emelDari', 'kepada', 'emelKepada', 'oleh', 'emelOleh', 'masa', 'status', 'sahOleh', 'masaSah', 'sebab', 'masaSiap', 'emel', 'ttd', 'ttdSah'];
+var PERANAN = {
+  KOKO: { nama: 'Koordinator Koko', tugas: ['Luluskan rekod PAJSK daripada cikgu dan sijil daripada ibu bapa', 'Pastikan semua cikgu menanda kehadiran', 'Terima laporan setiap kali peringatan dihantar kepada cikgu', 'Urus tetapan sistem dan peralihan jawatan'],
+    mula: ['Log masuk dengan emel sekolah anda dan terima jawatan', 'Tetapkan kata laluan admin anda sendiri', 'Buka Admin › Jawatan dan sambungkan Telegram anda', 'Semak takwim, senarai guru penasihat dan HRT', 'Buka Rekod PAJSK › Kelulusan untuk rekod yang menunggu'] },
+  PENGETUA: { nama: 'Pengetua', tugas: ['Lihat semua kumpulan, kehadiran, rekod dan laporan murid', 'Terima ringkasan kokurikulum setiap bulan melalui emel', 'Dimaklumkan setiap kali Koordinator Koko bertukar', 'Mengesahkan apabila jawatan Pengetua diserahkan kepada orang lain'],
+    mula: ['Log masuk dengan emel sekolah anda dan terima jawatan', 'Buka halaman Utama untuk gambaran keseluruhan', 'Hubungi Koordinator Koko jika ada data yang perlu dibetulkan. Pengetua boleh melihat, tetapi tidak mengubah data'] }
+};
+function tabDb_(nama, kepala) {
+  var id = sifat_('DATABASE'); if (!id) throw ralat_('Admin perlu jalankan pasang() dalam Apps Script.');
+  var ss = SpreadsheetApp.openById(id), sh = ss.getSheetByName(nama);
+  if (!sh) { sh = ss.insertSheet(nama); sh.getRange(1, 1, 1, kepala.length).setValues([kepala]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function tabJawatan_() { return tabDb_('JAWATAN', ['JAWATAN', 'NAMA', 'EMEL', 'SEJAK']); }
+function barisJawatan_() { var sh = tabJawatan_(); return sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues().map(function (r, i) { return { baris: i + 2, jawatan: kemas_(r[0]), nama: r[1].trim(), emel: r[2].trim().toLowerCase(), sejak: r[3].trim() }; }); }
+function pengetua_() {
+  var c = CacheService.getScriptCache(), t = c.get('pengetua'); if (t) return JSON.parse(t);
+  var x = null; if (sifat_('DATABASE')) try { x = barisJawatan_().filter(function (r) { return r.jawatan === 'PENGETUA' && r.emel; })[0] || null; } catch (e) { console.error('Pengetua: ' + String(e && e.message || e)); return null; }
+  c.put('pengetua', JSON.stringify(x), 300); return x;
+}
+function koordinator_() {
+  var emel = sifat_('ADMIN_EMEL').split(',')[0].trim().toLowerCase(), r = barisJawatan_().filter(function (x) { return x.jawatan === 'KOKO' && x.emel === emel; })[0], g = senaraiGuru_().filter(function (x) { return x.emel === emel; })[0];
+  return { nama: g ? g.nama : r ? r.nama : emel, emel: emel, sejak: r ? r.sejak : '' };
+}
+function tulisJawatan_(jawatan, nama, emel) {
+  var sh = tabJawatan_(), r = barisJawatan_().filter(function (x) { return x.jawatan === jawatan; })[0];
+  sh.getRange(r ? r.baris : sh.getLastRow() + 1, 1, 1, 4).setNumberFormat('@').setValues([[jawatan, nama, emel, hariIni_()]]); CacheService.getScriptCache().remove('pengetua');
+}
+function bacaSerah_() { var sh = tabDb_('SERAH TUGAS', LAJUR_SERAH); return sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, LAJUR_SERAH.length).getDisplayValues().map(function (r, i) { var o = { baris: i + 2 }; MEDAN_SERAH.forEach(function (m, n) { o[m] = r[n]; }); return o; }); }
+/** Serahan yang belum selesai turut disimpan dalam Script properties supaya setiap log masuk tidak perlu membaca Sheet. */
+function kemasSerah_(x, ubah) {
+  var sh = tabDb_('SERAH TUGAS', LAJUR_SERAH); Object.keys(ubah).forEach(function (m) { x[m] = ubah[m]; }); if (!x.baris) x.baris = sh.getLastRow() + 1;
+  sh.getRange(x.baris, 1, 1, LAJUR_SERAH.length).setNumberFormat('@').setValues([MEDAN_SERAH.map(function (m) { return x[m] || ''; })]);
+  var t = tunggu_().filter(function (y) { return y.id !== x.id; }); if (/^MENUNGGU/.test(x.status)) t.push({ id: x.id, jawatan: x.jawatan, dari: x.dari, emelDari: x.emelDari, kepada: x.kepada, emelKepada: x.emelKepada, oleh: x.oleh, masa: x.masa, status: x.status });
+  PropertiesService.getScriptProperties().setProperty('SERAH_TUNGGU', JSON.stringify(t)); return x;
+}
+function tunggu_() { try { return JSON.parse(sifat_('SERAH_TUNGGU') || '[]'); } catch (x) { return []; } }
+function serahUntuk_(emel) {
+  var x = tunggu_().filter(function (y) { return y.status === 'MENUNGGU SAH' ? y.emelDari === emel : y.emelKepada === emel; })[0]; if (!x) return null;
+  return { id: x.id, jawatan: x.jawatan, nama: PERANAN[x.jawatan].nama, tugas: PERANAN[x.jawatan].tugas, peranan: x.status === 'MENUNGGU SAH' ? 'sah' : 'terima', dari: x.dari, kepada: x.kepada, oleh: x.oleh, masa: x.masa };
+}
+function cariSerah_(id, status) { var x = bacaSerah_().filter(function (y) { return y.id === id; })[0]; if (!x || x.status !== status) throw ralat_('Serahan ini sudah diputuskan atau dibatalkan. Muat semula halaman.', 'BERUBAH'); return x; }
+function ttd_(x) { if (typeof x !== 'string' || x.length > 40000 || !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+\/]{200,}={0,2}$/.test(x)) throw ralat_('Tandatangan tidak lengkap. Tandatangan semula.'); return x; }
+function bolehGanti_(x) { return x.jawatan === 'PENGETUA' && x.status === 'MENUNGGU SAH' && Date.now() - Date.parse(x.masa.replace(' ', 'T') + ':00+08:00') >= HARI_GANTI * 86400000; }
+
+function jawatan_(guru, d, s) {
+  buka_(guru, s); var p = pengetua_();
+  return { koko: koordinator_(), pengetua: p && { nama: p.nama, emel: p.emel, sejak: p.sejak }, tugas: { KOKO: PERANAN.KOKO.tugas, PENGETUA: PERANAN.PENGETUA.tugas }, telegram: !!sifat_('TELEGRAM_CHAT'), hariGanti: HARI_GANTI,
+    serah: bacaSerah_().reverse().slice(0, 10).map(function (x) { var o = { ganti: bolehGanti_(x) }; ['id', 'jawatan', 'dari', 'kepada', 'emelKepada', 'oleh', 'masa', 'status', 'sahOleh', 'sebab', 'masaSiap', 'emel', 'ttd'].forEach(function (m) { o[m] = x[m]; }); return o; }) };
+}
+/** Penerima mesti ada dalam LIST GURU, dengan emel sekolah. */
+function penerima_(jawatan, emel) {
+  if (!Object.prototype.hasOwnProperty.call(PERANAN, String(jawatan))) throw ralat_('Jawatan tidak dikenali.');
+  emel = String(emel || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+$/.test(emel) || emel.split('@')[1] !== DOMAIN) throw ralat_('Guna emel sekolah yang berakhir dengan @' + DOMAIN + '.');
+  var g = senaraiGuru_(true).filter(function (x) { return x.emel === emel; })[0], k = koordinator_(), p = pengetua_();
+  if (!g) throw ralat_('Emel ini tiada dalam sistem guru. Tambah cikgu ini dalam LIST GURU PENASIHAT KOKURIKULUM 2027 dahulu.');
+  if ((jawatan === 'KOKO' ? k : p || {}).emel === emel) throw ralat_(g.nama + ' sudah memegang jawatan ini.');
+  if (adakahAdmin_(emel) || p && p.emel === emel) throw ralat_(g.nama + ' sedang memegang jawatan lain. Pilih orang lain.');
+  if (tunggu_().some(function (x) { return x.emelKepada === emel; })) throw ralat_(g.nama + ' sedang menunggu serahan jawatan lain.');
+  return g;
+}
+function cariPenerima_(guru, d, s) { buka_(guru, s); var g = penerima_(d.jawatan, d.emel); return { nama: g.nama, penuh: g.penuh, emel: g.emel, unit: Object.keys(g.unit).map(function (x) { return g.unit[x]; }).filter(Boolean).join(', ') }; }
+function serahJawatan_(guru, d, s) {
+  buka_(guru, s); var ttd = ttd_(d.ttd);
+  var x = berkunci_(function () {
+    var g = penerima_(d.jawatan, d.emel), lama = d.jawatan === 'KOKO' ? { nama: guru.nama, emel: guru.emel } : pengetua_();
+    if (tunggu_().some(function (y) { return y.jawatan === d.jawatan; })) throw ralat_('Masih ada serahan jawatan ini yang belum selesai. Batalkan dahulu.');
+    if (d.jawatan === 'KOKO' && koordinator_().emel !== guru.emel) throw ralat_('Hanya Koordinator Koko yang sedang bertugas boleh menyerahkan jawatan ini.');
+    return kemasSerah_({ id: 'S' + Utilities.getUuid().slice(0, 8), jawatan: d.jawatan, dari: lama ? lama.nama : '', emelDari: lama ? lama.emel : '', kepada: g.nama, emelKepada: g.emel, oleh: guru.nama, emelOleh: guru.emel, masa: masa_(), ttd: ttd }, { status: d.jawatan === 'PENGETUA' && lama ? 'MENUNGGU SAH' : 'MENUNGGU TERIMA' });
+  });
+  return { emel: hantarSerah_(x) };
+}
+function batalSerah_(guru, d, s) {
+  buka_(guru, s);
+  return berkunci_(function () { var x = bacaSerah_().filter(function (y) { return y.id === d.id && /^MENUNGGU/.test(y.status); })[0]; if (!x) throw ralat_('Serahan ini sudah diputuskan.', 'BERUBAH'); kemasSerah_(x, { status: 'DIBATALKAN', masaSiap: masa_() }); return true; });
+}
+function emelSerah_(guru, d, s) { buka_(guru, s); var x = bacaSerah_().filter(function (y) { return y.id === d.id && /^MENUNGGU/.test(y.status); })[0]; if (!x) throw ralat_('Serahan ini sudah diputuskan.', 'BERUBAH'); return { emel: hantarSerah_(x) }; }
+/** Pengetua lama: sahkan atau tolak. */
+function sahSerah_(guru, d) {
+  if (typeof d.sah !== 'boolean') throw ralat_('Keputusan tidak sah.');
+  var x = berkunci_(function () {
+    var y = cariSerah_(d.id, 'MENUNGGU SAH'); if (y.emelDari !== guru.emel || !guru.pengetua) throw ralat_('Hanya Pengetua yang sedang bertugas boleh mengesahkan.');
+    return kemasSerah_(y, d.sah ? { status: 'MENUNGGU TERIMA', sahOleh: guru.nama, masaSah: masa_() } : { status: 'DITOLAK', sahOleh: guru.nama, masaSah: masa_(), sebab: teks_(d.sebab, 200) });
+  });
+  if (d.sah) return { emel: hantarSerah_(x) };
+  try { surat_({ nama: x.oleh, emel: x.emelOleh }, 'Serah tugas Pengetua ditolak', '<p><b>' + html_(x.dari) + '</b> tidak mengesahkan penyerahan jawatan Pengetua kepada ' + html_(x.kepada) + '.</p>' + (x.sebab ? '<p><b>Sebab:</b> ' + html_(x.sebab) + '</p>' : '') + '<p>' + html_(x.dari) + ' kekal sebagai Pengetua dan tiada akses yang berubah. ' + html_(x.kepada) + ' tidak dimaklumkan.</p>'); } catch (e) { console.error(String(e && e.message || e)); }
+  return { emel: true };
+}
+/** Pengetua lama sudah berpindah atau tidak aktif: koordinator mengesahkan bagi pihaknya. */
+function sahGanti_(guru, d, s) {
+  buka_(guru, s); var ttd = ttd_(d.ttd), sebab = teks_(d.sebab, 200); if (sebab.length < 5) throw ralat_('Isi sebab pengetua lama tidak dapat mengesahkan.');
+  var x = berkunci_(function () { var y = cariSerah_(d.id, 'MENUNGGU SAH'); if (!bolehGanti_(y)) throw ralat_('Tunggu ' + HARI_GANTI + ' hari selepas emel pengesahan dihantar sebelum mengesahkan bagi pihak pengetua lama.'); return kemasSerah_(y, { status: 'MENUNGGU TERIMA', sahOleh: guru.nama + ' (bagi pihak ' + y.dari + ')', masaSah: masa_(), sebab: sebab, ttdSah: ttd }); });
+  try { surat_({ nama: x.dari, emel: x.emelDari }, 'Makluman: serah tugas Pengetua disahkan bagi pihak anda', '<p>Kami tidak menerima jawapan daripada anda selama ' + HARI_GANTI + ' hari. Koordinator Koko, <b>' + html_(guru.nama) + '</b>, telah mengesahkan penyerahan jawatan Pengetua kepada <b>' + html_(x.kepada) + '</b> bagi pihak anda.</p><p><b>Sebab:</b> ' + html_(sebab) + '</p><p>Jika ini tidak betul, hubungi pihak sekolah dengan segera.</p>'); } catch (e) { console.error(String(e && e.message || e)); }
+  return { emel: hantarSerah_(x) };
+}
+/** Penerima menerima jawatan. Akses bertukar di sini, bukan sebelumnya. */
+function terimaSerah_(guru, d) {
+  var p = PropertiesService.getScriptProperties(), kata = String(d.kataLaluan || '');
+  var x = berkunci_(function () {
+    var y = cariSerah_(d.id, 'MENUNGGU TERIMA'); if (y.emelKepada !== guru.emel) throw ralat_('Serahan ini bukan untuk anda.');
+    if (y.jawatan === 'KOKO') {
+      if (kata.length < 8 || !/[A-Za-z]/.test(kata) || !/\d/.test(kata)) throw ralat_('Kata laluan mesti sekurang-kurangnya 8 aksara, ada huruf dan nombor.');
+      var emel = sifat_('ADMIN_EMEL').split(',').map(function (e) { return e.trim(); }).filter(function (e) { return e && e.toLowerCase() !== y.emelDari && e.toLowerCase() !== guru.emel; }), garam = Utilities.getUuid().replace(/-/g, '');
+      p.setProperty('ADMIN_HASH', garam + ':' + capKata_(kata, garam)); p.deleteProperty('ADMIN_PASSWORD');
+      p.setProperty('ADMIN_EMEL', [guru.emel].concat(emel).join(',')); p.deleteProperty('TELEGRAM_CHAT'); // Telegram koordinator lama tidak lagi boleh meluluskan
+    }
+    tulisJawatan_(y.jawatan, guru.nama, guru.emel); return kemasSerah_(y, { status: 'SELESAI', masaSiap: masa_() });
+  });
+  try { maklumSiap_(x); } catch (e) { console.error('Makluman serah tugas: ' + String(e && e.message || e)); }
+  return { nama: PERANAN[x.jawatan].nama };
+}
+
+/* ---------- surat jawatan ---------- */
+function surat_(kepada, tajuk, isi, ttd) {
+  var o = { to: kepada.emel, name: 'Kokurikulum Sekolah Tinta', subject: tajuk, htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.55;color:#0B2338;max-width:600px"><p>Assalamualaikum dan salam sejahtera <b>' + html_(kepada.nama) + '</b>,</p>' + isi + '<p><a href="' + WEB + '" style="display:inline-block;background:#1668A8;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:10px">Buka sistem Kokurikulum</a></p><p style="color:#546879;font-size:12px">Emel automatik sistem Kokurikulum Sekolah Tinta.</p></div>' };
+  o.body = nyahXml_(o.htmlBody.replace(/<li>/g, '- ').replace(/<\/(p|li|h3|div|ul)>|<br>/g, '\n').replace(/<[^>]+>/g, '')).replace(/\n{3,}/g, '\n\n') + '\n' + WEB;
+  if (ttd) o.inlineImages = { ttd: Utilities.newBlob(Utilities.base64Decode(ttd.split(',')[1]), 'image/png', 'tandatangan.png') };
+  MailApp.sendEmail(o);
+}
+function senaraiHtml_(tajuk, v) { return '<h3 style="margin:18px 0 6px">' + tajuk + '</h3><ul>' + v.map(function (t) { return '<li>' + html_(t) + '</li>'; }).join('') + '</ul>'; }
+function tandaHtml_(x) { return '<p style="margin-bottom:4px">Diluluskan oleh,</p><img src="cid:ttd" alt="Tandatangan" style="height:80px;max-width:240px"><p style="margin-top:4px"><b>' + html_(x.oleh) + '</b><br>Koordinator Koko, ' + x.masa + '</p>'; }
+/** Emel mengikut peringkat semasa. Pulangkan false jika Google menolaknya; koordinator boleh menghantar semula. */
+function hantarSerah_(x) {
+  var P = PERANAN[x.jawatan], ok = true;
+  try {
+    if (x.status === 'MENUNGGU SAH') surat_({ nama: x.dari, emel: x.emelDari }, 'Sila sahkan: serah tugas Pengetua', '<p>Koordinator Koko, <b>' + html_(x.oleh) + '</b>, telah meluluskan penyerahan jawatan <b>Pengetua</b> dalam sistem Kokurikulum kepada:</p><p><b>' + html_(x.kepada) + '</b><br>' + html_(x.emelKepada) + '</p>' +
+      senaraiHtml_('Yang perlu anda tahu', ['Jawatan ini belum bertukar. Pengesahan anda diperlukan dahulu.', x.kepada + ' hanya dimaklumkan selepas anda mengesahkan.', 'Akses anda kekal sehingga ' + x.kepada + ' menerima jawatan.', 'Log masuk ke sistem untuk mengesahkan atau menolak. Jika tiada jawapan selama ' + HARI_GANTI + ' hari, Koordinator Koko boleh mengesahkan bagi pihak anda.']) + tandaHtml_(x), x.ttd);
+    else surat_({ nama: x.kepada, emel: x.emelKepada }, 'Notis serah tugas: ' + P.nama, '<p>Dengan hormatnya dimaklumkan bahawa tugas <b>' + P.nama + '</b> Sekolah Tinta diserahkan kepada anda' + (x.dari ? ' oleh <b>' + html_(x.dari) + '</b>' : '') + '.</p>' + senaraiHtml_('Peranan anda', P.tugas) + senaraiHtml_('Yang perlu dibuat dahulu', P.mula) +
+      (x.jawatan === 'KOKO' ? '<p><b>Kata laluan admin:</b> anda menetapkannya sendiri semasa menerima jawatan. Kata laluan koordinator lama tidak lagi berfungsi selepas itu. Kami tidak menghantar kata laluan melalui emel.</p>' : '<p>Tiada kata laluan diperlukan. Log masuk dengan emel sekolah anda.</p>') + tandaHtml_(x) + (x.sahOleh ? '<p>Disahkan oleh <b>' + html_(x.sahOleh) + '</b>, ' + x.masaSah + '.</p>' : ''), x.ttd);
+  } catch (e) { ok = false; console.error('Emel serah tugas: ' + String(e && e.message || e)); }
+  tabDb_('SERAH TUGAS', LAJUR_SERAH).getRange(x.baris, MEDAN_SERAH.indexOf('emel') + 1).setValue(ok ? 'DIHANTAR' : 'GAGAL'); return ok;
+}
+function maklumSiap_(x) {
+  var P = PERANAN[x.jawatan], p = pengetua_(), cuba = function (f) { try { f(); } catch (e) { console.error(String(e && e.message || e)); } };
+  if (x.emelDari) cuba(function () { surat_({ nama: x.dari, emel: x.emelDari }, 'Serah tugas ' + P.nama + ' selesai', '<p>Jawatan <b>' + P.nama + '</b> kini dipegang oleh <b>' + html_(x.kepada) + '</b>, mulai ' + x.masaSiap + '. Akses anda untuk jawatan ini sudah ditamatkan.</p><p>Terima kasih atas khidmat dan jasa anda.</p>'); });
+  if (x.jawatan === 'PENGETUA') { var k = koordinator_(); cuba(function () { surat_(k, 'Pengetua baharu: ' + x.kepada, '<p><b>' + html_(x.kepada) + '</b> (' + html_(x.emelKepada) + ') telah menerima jawatan Pengetua dalam sistem Kokurikulum pada ' + x.masaSiap + '. Ringkasan bulanan kini dihantar kepada beliau.</p>'); }); return; }
+  if (p) cuba(function () {
+    var n = keadaanKoko_();
+    surat_(p, 'Makluman: Koordinator Koko baharu', '<p>Dimaklumkan bahawa <b>Koordinator Koko</b> Sekolah Tinta telah bertukar. Serah tugas selesai pada ' + x.masaSiap + '.</p><ul><li>Koordinator baharu: <b>' + html_(x.kepada) + '</b> (' + html_(x.emelKepada) + ')</li><li>Koordinator lama: ' + html_(x.dari) + '</li></ul>' +
+      senaraiHtml_('Yang perlu Pengetua tahu', ['Mulai sekarang, urusan kokurikulum dirujuk kepada ' + x.kepada + '.', 'Beliau meluluskan rekod PAJSK dan sijil ibu bapa, memantau kehadiran, dan mengurus tetapan sistem.', 'Akses ' + x.dari + ' sebagai koordinator sudah ditamatkan.', 'Akses Pengetua tidak berubah.']) +
+      senaraiHtml_('Keadaan semasa serah tugas', [n.rekod + ' rekod PAJSK masih menunggu kelulusan', n.ibuBapa + ' sijil ibu bapa masih menunggu semakan', n.belum + ' perjumpaan belum ditanda kehadirannya']) + '<p><b>Perlukah Pengetua buat apa-apa?</b> Tidak. Emel ini untuk makluman sahaja. Jika pertukaran ini tidak betul, hubungi ' + html_(x.dari) + ' atau ' + html_(x.kepada) + ' dengan segera.</p>' + tandaHtml_(x), x.ttd);
+  });
+}
+/** Angka semasa. bulan 'yyyy-MM' memberi kehadiran perjumpaan dalam bulan itu sahaja. */
+function keadaanKoko_(bulan) {
+  var hari = hariIni_(), takwim = bacaTakwim_(), o = { rekod: 0, ibuBapa: 0, belum: 0, murid: 0, kumpulan: [] }, hantaran = {};
+  bacaRekod_(tabRekod_()).forEach(function (r) { if (r.status === 'MENUNGGU') o.rekod++; });
+  try { bacaIbuBapa_(tabIbuBapa_()).forEach(function (r) { if (r.status === 'MENUNGGU') o.ibuBapa++; }); } catch (x) { console.error(String(x && x.message || x)); }
+  Object.keys(RASMI).forEach(function (k) { tabKumpulan_(SpreadsheetApp.openById(RASMI[k])).forEach(function (sh) {
+    var m = bacaMurid_(sh).murid, hadir = 0, tanda = 0; o.murid += m.length;
+    jadual_(takwim, k, sh.getName()).forEach(function (j) {
+      if (j.jenis !== 'S' || j.tarikh > hari || !m.length) return;
+      if (m.some(function (y) { return y.hadir[j.minggu - 1] === null; })) o.belum++;
+      if (bulan && j.tarikh.slice(0, 7) === bulan) m.forEach(function (y) { var h = y.hadir[j.minggu - 1]; if (h !== null) { tanda++; if (h) hadir++; } });
+    });
+    o.kumpulan.push({ kategori: k, nama: sh.getName(), murid: m.length, peratus: tanda ? Math.round(hadir / tanda * 100) : null });
+  }); });
+  return o;
+}
+/** Awal bulan, mod rasmi sahaja: ringkasan bulan lepas kepada pengetua. */
+function ringkasanBulan_() {
+  var hari = hariIni_(), p = pengetua_(), s = PropertiesService.getScriptProperties(), bulan = tambahHari_(hari.slice(0, 8) + '01', -1).slice(0, 7), jam = Number(Utilities.formatDate(new Date(), ZON, 'H'));
+  if (mod_() !== 'RASMI' || !p || Number(hari.slice(8)) > 3 || jam < 8 || s.getProperty('RINGKASAN') === bulan || bulan < '2027-01') return;
+  var n = keadaanKoko_(bulan), nama = NAMA_BULAN[Number(bulan.slice(5)) - 1] + ' ' + bulan.slice(0, 4), sel = function (t, b) { return '<td style="padding:7px 10px;border-bottom:1px solid #D6E0E9' + (b ? ';text-align:right' : '') + '">' + t + '</td>'; };
+  surat_(p, 'Ringkasan kokurikulum ' + nama, '<p>Berikut ringkasan kokurikulum bagi bulan <b>' + nama + '</b>.</p><ul><li>' + n.rekod + ' rekod PAJSK dan ' + n.ibuBapa + ' sijil ibu bapa menunggu kelulusan</li><li>' + n.belum + ' perjumpaan belum ditanda kehadirannya</li></ul><table style="border-collapse:collapse;width:100%"><tr style="text-align:left"><th style="padding:7px 10px">Kumpulan</th><th style="padding:7px 10px;text-align:right">Murid</th><th style="padding:7px 10px;text-align:right">Kehadiran</th></tr>' +
+    n.kumpulan.map(function (g) { return '<tr>' + sel(html_(g.nama)) + sel(g.murid, 1) + sel(g.peratus === null ? '-' : g.peratus + '%', 1) + '</tr>'; }).join('') + '</table><p>Tanda "-" bermaksud tiada kehadiran direkodkan pada bulan itu. Sila hubungi Koordinator Koko, ' + html_(koordinator_().nama) + ', untuk pertanyaan.</p>');
+  s.setProperty('RINGKASAN', bulan);
+}
+
 /* ---------- untuk Pemuat.gs (kemas kini automatik dari GitHub) ---------- */
 /** Dijalankan oleh kod baharu sebelum ia dipasang. BACA SAHAJA: jangan tulis apa-apa ke Sheet di sini. */
 function ujiKod_() {
@@ -1665,6 +1888,7 @@ function ujiKod_() {
 /** Dipanggil oleh Pemuat.gs setiap 10 minit: sediakan senarai supaya guru tidak menunggu. */
 function tiapMasa_() {
   var jam = Number(Utilities.formatDate(new Date(), ZON, 'H')); if (jam < 6 || jam > 22) return;
+  try { ringkasanBulan_(); } catch (x) { console.error('Ringkasan bulan: ' + String(x && x.message || x)); }
   try { kemasKelas_(); } catch (x) { console.error('Class list: ' + String(x && x.message || x)); }
   try { CacheService.getScriptCache().removeAll(['induk5', 'guru3']); lupaMurid_(); senaraiPenuh_(); } catch (x) { console.error('Sedia senarai: ' + String(x && x.message || x)); }
 }
@@ -1686,7 +1910,7 @@ function pasang() {
 /** Senaraikan masalah: tetapan kosong, nama tidak sepadan, guru tanpa ID. */
 function semak() {
   var isu = [];
-  ['CLIENT_ID', 'ADMIN_EMEL', 'ADMIN_PASSWORD'].forEach(function (k) { if (!sifat_(k)) isu.push('Script property belum diisi: ' + k); });
+  ['CLIENT_ID', 'ADMIN_EMEL', 'ADMIN_PASSWORD'].forEach(function (k) { if (!sifat_(k) && !(k === 'ADMIN_PASSWORD' && sifat_('ADMIN_HASH'))) isu.push('Script property belum diisi: ' + k); });
   var guru = senaraiGuru_(), takwim = bacaTakwim_();
   Object.keys(RASMI).forEach(function (k) {
     var sh = tabKumpulan_(SpreadsheetApp.openById(RASMI[k])), tab = sh.map(function (s) { return s.getName(); });
@@ -1703,7 +1927,7 @@ function semak() {
 /** UJIAN: tarikh akan datang boleh ditanda. RASMI: hanya perjumpaan yang telah berlaku. Kedua-duanya guna sheet yang sama. */
 /** Dari halaman Admin, selepas kata laluan webmaster. */
 function tukarMod_(guru, d, s) {
-  if (!guru.admin || !CacheService.getScriptCache().get('admin:' + s)) throw ralat_('Masukkan kata laluan admin dahulu.', 'KUNCI');
+  buka_(guru, s);
   if (d.mod !== 'RASMI' && d.mod !== 'UJIAN') throw ralat_('Mod tidak sah.');
   PropertiesService.getScriptProperties().setProperty('MOD', d.mod); return { mod: d.mod };
 }

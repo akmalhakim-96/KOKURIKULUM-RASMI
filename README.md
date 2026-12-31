@@ -57,6 +57,17 @@ Setiap 10 minit `semakKemasKini` membaca Kod.gs dari branch `main`. Kod baharu d
 - **Sesiapa yang boleh menulis ke `main` mengawal sistem ini.** Hadkan akses GitHub dan guna 2FA.
 - Pemuat.gs perlu ditampal semula hanya jika Kod.gs memerlukan servis Google, jadual masa atau fungsi editor baharu. `ujian/pemuat.cjs` akan gagal jika servis atau jadual masa tertinggal.
 
+## Jawatan dan serah tugas
+
+Admin > Jawatan (selepas kata laluan webmaster). Rekod dan tandatangan dalam tab SERAH TUGAS, pemegang dalam tab JAWATAN (DATABASE). Ujian: `node ujian/jawatan.cjs`
+
+- **Koordinator Koko** = emel pertama dalam `ADMIN_EMEL` (Script properties). Koordinator menandatangani > penerima log masuk, menerima dan menetapkan kata laluan sendiri > pengetua dimaklumkan. Kata laluan disimpan sebagai `ADMIN_HASH`; `ADMIN_PASSWORD` dan `TELEGRAM_CHAT` lama dibuang.
+- **Pengetua** = baris PENGETUA dalam tab JAWATAN. Lihat semua, tidak boleh mengubah. Koordinator menandatangani > pengetua lama mengesahkan > pengetua baharu dimaklumkan dan menerima. Tiada jawapan 3 hari (`HARI_GANTI`): koordinator boleh mengesahkan bagi pihaknya, dengan sebab dan tandatangan.
+- Penerima mesti ada dalam LIST GURU. Kata laluan tidak pernah dihantar melalui emel.
+- Lupa kata laluan admin: padam `ADMIN_HASH`, isi semula `ADMIN_PASSWORD` dalam Script properties.
+- Ringkasan bulanan kepada pengetua: awal bulan, mod rasmi sahaja.
+- **Apps Script, Google Sheet dan Google Cloud masih milik akaun yang memasang sistem ini.** Serah tugas dalam web tidak memindahkan pemilikan itu.
+
 ## Mod ujian dan rasmi
 
 Admin > Mod sistem (selepas kata laluan webmaster), atau `gunaRasmi` / `gunaUjian` dalam Apps Script. Mod ujian membenarkan tarikh akan datang ditanda.

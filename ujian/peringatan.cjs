@@ -4,10 +4,10 @@ const f=structuredClone(asal),T='1-XYs2T8NJGxcAZDhicCbtZCvKW3WG4ho0nrXNw40cFE',L
 f[T].X.push(['7','5-Mar-2027','UNIT BERUNIFORM','PENGAKAP MUDA','HALL'],['7','5-Mar-2027','UNIT BERUNIFORM','BSMM',''],
  ['8','7-Mar-2027','RUMAH SUKAN MERAH','PRE EVENT','PADANG'],['8','7-Mar-2027','RUMAH SUKAN BIRU','PRE EVENT','DEWAN']);
 f[L].X.push(['TIADA','CIKGU <S>','S@x','PENGAKAP MUDA','BADMINTON',''],['5','CIKGU K','k@x','','','KELAB MEDIA']);
-let kini='2027-03-02T23:10:00Z',kuota=100,rosak='',sibuk=false,kod=()=>201;const emel=[],tolak=[];
+let kini='2027-03-02T23:10:00Z',kuota=100,rosak='',sibuk=false,kod=()=>201;const emel=[],tolak=[],lapor=[];
 class D extends Date{constructor(...a){super(...(a.length?a:[kini]))}static now(){return Date.parse(kini)}}
 const props={ADMIN_EMEL:'admin@x',CLIENT_ID:'c',ADMIN_PASSWORD:'z'};
-const G=buat(f,props,{Date:D,kuota:()=>kuota,sibuk:()=>sibuk,push:x=>{const c=kod(x.url);tolak.push(x);return c},emel:o=>{if(o.to===rosak)throw Error('alamat rosak');emel.push(o);kuota--}});
+const G=buat(f,props,{Date:D,kuota:()=>kuota,sibuk:()=>sibuk,push:x=>{const c=kod(x.url);tolak.push(x);return c},emel:o=>{if(/^Laporan peringatan/.test(o.subject)){lapor.push(o);return}if(o.to===rosak)throw Error('alamat rosak');emel.push(o);kuota--}});
 G.pasang();const lari=()=>{emel.length=0;G.hantarPeringatan();return emel.map(x=>x.to)},log=()=>G.buku.get(props.DATABASE).getSheetByName('EMEL').d;
 // contoh: admin sahaja, tiada rekod
 G.cubaPeringatan();assert.deepEqual(emel.map(x=>x.to),['admin@x']);assert.match(emel[0].subject,/^\[CONTOH\]/);
@@ -15,12 +15,13 @@ G.cubaPeringatan();assert.deepEqual(emel.map(x=>x.to),['admin@x']);assert.match(
 assert.deepEqual(lari(),['p@x','b@x','s@x']);
 assert.equal(emel[0].subject,'Peringatan kokurikulum: 2 hari lagi, Jumaat, 5 Mac 2027');assert.match(emel[0].body,/PENGAKAP MUDA \(Minggu 7\)\nTempat: HALL/);
 assert.match(emel[1].body,/Tempat: Belum ditetapkan/);assert(emel[2].htmlBody.includes('CIKGU &lt;S&gt;')&&!emel[2].htmlBody.includes('<S>'));
-assert.deepEqual(lari(),[]); // tiada emel berganda
+assert.equal(lapor.length,1);assert.equal(lapor[0].to,'admin@x');assert.match(lapor[0].body,/3 daripada 3 emel[\s\S]*0 daripada 3 telefon/);
+assert.deepEqual(lari(),[]);assert.equal(lapor.length,1); // tiada emel atau laporan berganda
 // 4 Mac: tiada
 kini='2027-03-03T23:10:00Z';assert.deepEqual(lari(),[]);
 // 5 Mac: hari aktiviti + rumah sukan 2 hari lagi dalam satu emel; satu gagal, yang lain diteruskan
 kini='2027-03-04T23:10:00Z';rosak='p@x';assert.throws(lari,/1 emel peringatan gagal, 0/);assert.deepEqual(emel.map(x=>x.to),['b@x','s@x']);
-assert.match(emel[0].subject,/Hari ini, Jumaat/);assert.match(emel[1].body,/Hari ini[\s\S]*2 hari lagi[\s\S]*Rumah sukan: PRE EVENT[\s\S]*MERAH: PADANG, BIRU: DEWAN/);
+assert.match(lapor.at(-1).body,/Emel gagal: CIKGU P/);assert.match(emel[0].subject,/Hari ini, Jumaat/);assert.match(emel[1].body,/Hari ini[\s\S]*2 hari lagi[\s\S]*Rumah sukan: PRE EVENT[\s\S]*MERAH: PADANG, BIRU: DEWAN/);
 rosak='';kuota=0;assert.throws(lari,/gagal/);assert.match(log().at(-1)[4],/Had emel/);
 kuota=9;sibuk=true;assert.deepEqual(lari(),[]);sibuk=false;assert.deepEqual(lari(),['p@x']); // hanya yang gagal dihantar semula
 // 7 Mac: rumah sukan sahaja, tiada arahan tanda kehadiran
@@ -55,6 +56,10 @@ kini='2027-03-13T23:10:00Z';lari();assert.equal(ok('notis',{endpoint:E(1)},'')[0
 G.ralat.length=0;kini='2027-03-14T00:10:00Z';for(const r of log())r[2]='x';for(const r of G.buku.get(props.DATABASE).getSheetByName('LANGGANAN').d)r[4]='';kod=()=>{throw Error('rangkaian')};assert.throws(lari,/2 notifikasi/);assert.equal(emel.length,3);assert.match(G.ralat.join(),/rangkaian/);G.ralat.length=0;kod=()=>201;
 // tukar pemilik telefon; henti hanya milik sendiri
 ok('langgan',{endpoint:E(1)},'b');assert.equal(L2()[0][0],'b@x');assert.deepEqual(ok('notis',{endpoint:E(1)},''),[]);ok('hentiLanggan',{endpoint:E(1)},'p');assert.equal(L2().length,3);ok('hentiLanggan',{endpoint:E(1)},'b');assert.equal(L2().length,2);
+// halaman admin: keputusan setiap guru, hantar semula hanya yang gagal
+tak(/bukan admin/,'peringatan',{},'p');tak(/kata laluan/,'ulangPeringatan',{},'admin');{const x=ok('peringatan',{hari:'2027-03-12'},'admin');assert.equal(x.pilih,'2027-03-12');assert.deepEqual(x.hasil.map(y=>[y.nama,y.telefon]),[['CIKGU P','DIHANTAR'],['CIKGU B','DIHANTAR'],['CIKGU <S>','TIADA']]);assert.equal(x.hidup,false);assert.deepEqual(ok('peringatan',{hari:'__proto__'},'admin').pilih,x.hari[0]);}
+ok('admin',{kataLaluan:'z'},'admin');tak(/Tiada emel gagal/,'ulangPeringatan',{},'admin');
+G.buku.get(T).s[0].d.push(['10','20-Mar-2027','UNIT BERUNIFORM','PENGAKAP MUDA','PADANG']);G.cache.delete('takwim');kini='2027-03-19T23:10:00Z';kuota=9;rosak='p@x';assert.throws(lari,/1 emel/);rosak='';emel.length=0;{const x=ok('peringatan',{},'admin');assert.deepEqual(x.hasil.map(y=>y.status),['GAGAL','DIHANTAR']);G.cache.set('admin:admin','1');const y=ok('ulangPeringatan',{},'admin');assert.deepEqual(emel.map(z=>z.to),['p@x']);assert(y.hasil.every(z=>z.status==='DIHANTAR'))}
 assert.deepEqual(G.ralat,[]);// tanpa ID guru: tetap boleh log masuk; emel yang tiada dalam senarai tidak boleh
 G.cache.set('sesi:tiada','s@x');{const r=G.panggil('mula',{},'tiada');assert(r.ok,r.mesej);assert.equal(r.data.guru.nama,'CIKGU <S>')}G.cache.set('sesi:asing','asing@x');assert.match(G.panggil('mula',{},'asing').mesej,/tiada dalam senarai guru/);
 console.log('Peringatan: semua ujian lulus');
