@@ -43,7 +43,8 @@ Rekod PAJSK > Laporan PDF. Admin nampak semua kelas. HRT nampak kelas dalam laju
 
 - Daftar Murid > Ikut kelas: HRT (lajur `KELAS HRT`) untuk kelasnya, admin untuk semua. Unit, sukan dan kelab dipilih sekali.
 - Daftar Murid > Ikut kumpulan: guru penasihat untuk kumpulannya sendiri.
-- Nama, kelas 2027 dan rumah: sheet RUMAH SUKAN 2027 milik Hari Sukan (`RUMAH_ID`), baca sahaja. Rumah dipaparkan, tidak boleh diubah di sini.
+- Nama dan kelas: `CLASS LIST 2027.xlsx` (`KELAS_ID`), tab yang kelihatan bernama "<kelas> 2027", Tahun 4 ke atas, lajur nama sahaja. `tiapMasa_` menyalinnya ke tab SENARAI KELAS (DATABASE) bila fail berubah. Fail yang rosak, kelas yang hilang atau susut lebih 15% ditolak: salinan lama kekal dan admin dimaklumkan. Jangan taip dalam SENARAI KELAS. Ujian: `node ujian/kelas.cjs [fail.xlsx]`
+- Rumah: sheet RUMAH SUKAN 2027 milik Hari Sukan (`RUMAH_ID`), baca sahaja, dipadan ikut nama. Ejaan yang berbeza sedikit dalam kelas yang sama masih dipadankan. Sebelum SENARAI KELAS wujud, sheet ini turut memberi nama dan kelas.
 - Tiada ID murid digunakan. Murid dikenal melalui nama penuh dan kelas (BIN/BINTI, titik dan jarak tidak penting; "4 Motivator" = "Year 4 Motivator"). Kelas menentukan jika ada dua murid senama. Lajur ID MURID dalam sheet kumpulan tidak dibaca atau diisi, dan boleh dibuang.
 - Murid yang belum ada dalam sheet Hari Sukan: HRT atau admin tambah dalam Daftar Murid > Ikut kelas. Disimpan dalam tab MURID TAMBAHAN di DATABASE; rekod Hari Sukan digunakan bila nama itu muncul di sana.
 - Rumah Sukan: ketua rumah (jadual RUMAH / KETUA dalam sheet Hari Sukan, atau lajur `KETUA RUMAH SUKAN` dalam senarai guru) dan admin. Rumah ikut tab MERAH, BIRU, KUNING, HIJAU dalam sheet Hari Sukan; murid baharu di situ terus masuk. Kehadiran disimpan dalam tab KEHADIRAN RUMAH (DATABASE) dan ditulis dalam tab sukan murid sebaik dia didaftarkan atau bertukar sukan.
