@@ -57,6 +57,10 @@ Setiap 10 minit `semakKemasKini` membaca Kod.gs dari branch `main`. Kod baharu d
 - **Sesiapa yang boleh menulis ke `main` mengawal sistem ini.** Hadkan akses GitHub dan guna 2FA.
 - Pemuat.gs perlu ditampal semula hanya jika Kod.gs memerlukan servis Google, jadual masa atau fungsi editor baharu. `ujian/pemuat.cjs` akan gagal jika servis atau jadual masa tertinggal.
 
+## Keluar masuk guru
+
+Sumber: DATA RASMI GURU 2027 (`GURU_RASMI_ID`). Lajur No. IC tidak pernah dibaca. `semakGuru_` membandingkannya dengan LIST GURU koko setiap 10 minit dan memaklumkan koordinator selepas perubahan stabil pada dua semakan. **Tiada perubahan berlaku sendiri**: data rasmi datang daripada borang dan murid juga ada emel sekolah, jadi koordinator menerima setiap satu di Admin > Guru. Rekod dalam tab LOG GURU (DATABASE). Ujian: `node ujian/guru.cjs`
+
 ## Jawatan dan serah tugas
 
 Admin > Jawatan (selepas kata laluan webmaster). Rekod dan tandatangan dalam tab SERAH TUGAS, pemegang dalam tab JAWATAN (DATABASE). Ujian: `node ujian/jawatan.cjs`

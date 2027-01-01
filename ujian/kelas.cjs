@@ -25,7 +25,7 @@ assert.deepEqual([cari('MURID SATU').rumah,cari('BUDAK BAHARU BINTI ALI').rumah,
 // ejaan lama dan baharu ialah murid yang sama; tiada ID atau penjaga disimpan
 assert.equal(G.kenal_()("CONTTOH D'SATU BT REKAAN",'4 MOTI'),cari("CONTOH D'SATU BINTI REKAAN").id);const teks=JSON.stringify(db().d);for(const x of ['RAHSIA','PENJAGA','TS1','0123'])assert(!teks.includes(x),x);
 // tidak berubah: tidak dibaca semula. Berubah: disalin dan admin dimaklumkan
-const simpan=isi;isi=null;G.tiapMasa_();assert.equal(G.ralat.length,0);
+const simpan=isi;isi=null;G.tiapMasa_();assert.equal(G.ralat.filter(x=>!/^Data guru/.test(x)).length,0);
 const ubah=structuredClone(asas);ubah[4][2].splice(0,1);ubah[5][2].push(['TS99','PINDAH MASUK BINTI ALI','']);isi=xlsx(ubah);masa=2;G.tiapMasa_();assert.equal(tg.length,1);assert.match(tg[0],/Baharu: PINDAH MASUK BINTI ALI \(5 LEADER\)[\s\S]*Tiada lagi: MURID SATU/);assert(cari('PINDAH MASUK BINTI ALI'));assert.equal(cari('MURID SATU'),undefined);assert.equal(db().d.filter(x=>x[0]).length,34);
 // fail bermasalah: salinan lama kekal, amaran sekali sahaja
 const tolak=(t,re)=>{const n=murid().length;isi=t;masa++;const b=tg.length;G.tiapMasa_();G.tiapMasa_();assert.equal(tg.length,b+1);assert.match(tg.at(-1),re);assert.equal(murid().length,n)};

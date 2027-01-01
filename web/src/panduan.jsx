@@ -42,7 +42,7 @@ const LANGKAH={
   [l('Senarai'),'Dua senarai','Guru penasihat setiap kumpulan, dan semua murid Tahun 4 ke atas.'],
   [l('Senarai')+' button:last-of-type','Cari murid','Buka senarai murid untuk mencari ikut nama atau kelas.']]},
  admin:{nama:'Admin',langkah:[
-  [l('Bahagian admin'),'Tiga bahagian','Tetapan untuk logo dan mod sistem. Jawatan untuk serah tugas. Peringatan untuk melihat emel yang sudah dihantar.']]},
+  [l('Bahagian admin'),'Bahagian admin','Tetapan untuk logo dan mod sistem. Guru untuk cikgu keluar masuk. Jawatan untuk serah tugas. Peringatan untuk melihat emel yang sudah dihantar.']]},
 };
 const nampak=s=>[...document.querySelectorAll(s)].find(e=>{const r=e.getBoundingClientRect();return r.width>8&&r.height>8&&getComputedStyle(e).visibility!=='hidden'});
 export const adaPanduan=tab=>!!LANGKAH[tab];

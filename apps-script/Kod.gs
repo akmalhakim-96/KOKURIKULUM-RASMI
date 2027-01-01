@@ -44,7 +44,7 @@ function doPost(e) {
     if (b.aksi === 'sijilSukan') return jawab_({ ok: true, data: sijilSukan_(d) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
-    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_, tambahMurid: tambahMurid_, buangTambahan: buangTambahan_, direktori: direktori_, kokurikulum: kokurikulum_, tukarMod: tukarMod_, jawatan: jawatan_, cariPenerima: cariPenerima_, serahJawatan: serahJawatan_, batalSerah: batalSerah_, emelSerah: emelSerah_, sahSerah: sahSerah_, sahGanti: sahGanti_, terimaSerah: terimaSerah_, sambungTelegram: sambungTelegram_, peringatan: peringatan_, ulangPeringatan: ulangPeringatan_ };
+    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_, tambahMurid: tambahMurid_, buangTambahan: buangTambahan_, direktori: direktori_, kokurikulum: kokurikulum_, tukarMod: tukarMod_, jawatan: jawatan_, cariPenerima: cariPenerima_, serahJawatan: serahJawatan_, batalSerah: batalSerah_, emelSerah: emelSerah_, sahSerah: sahSerah_, sahGanti: sahGanti_, terimaSerah: terimaSerah_, sambungTelegram: sambungTelegram_, peringatan: peringatan_, ulangPeringatan: ulangPeringatan_, guruRasmi: guruRasmi_, terimaGuru: terimaGuru_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, b.aksi)) throw ralat_('Permintaan tidak dikenali.');
     return jawab_({ ok: true, data: aksi[b.aksi](guru, d, b.sesi) });
   } catch (x) {
@@ -223,7 +223,7 @@ function mula_(guru) {
       kumpulan.push({ kategori: kat, nama: sh.getName(), baca: milik.indexOf(sh.getName()) < 0, jadual: jadual_(takwim, kat, sh.getName()), murid: bacaMurid_(sh).murid.map(function (m) { m.id = kenal(m.nama, m.kelas); return m; }) });
     });
   });
-  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, pengetua: guru.pengetua, hrt: guru.hrt, rumah: rumahGuru_(guru) }, serah: serahUntuk_(guru.emel), jawatan: true, daftar: true, direktori: true, kokurikulum: true, tukarMod: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
+  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, pengetua: guru.pengetua, hrt: guru.hrt, rumah: rumahGuru_(guru) }, serah: serahUntuk_(guru.emel), jawatan: true, guruRasmi: true, daftar: true, direktori: true, kokurikulum: true, tukarMod: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
 }
 function sasaran_(guru, d) {
   var ss = SpreadsheetApp.openById(idSheet_(d.kategori)), minggu = Number(d.minggu);
@@ -1698,6 +1698,110 @@ function notisPeringatan_(g) {
   });
 }
 
+/* ---------- data rasmi guru ---------- */
+/*
+ * Keluar masuk guru diubah dalam DATA RASMI GURU 2027 sahaja. tiapMasa_() membandingkannya dengan LIST GURU koko dan memaklumkan koordinator.
+ * Tiada perubahan berlaku sendiri: data rasmi datang daripada borang, dan murid juga ada emel sekolah. Koordinator menekan Terima di Admin > Guru.
+ * Lajur No. IC tidak pernah dibaca: setiap lajur diambil satu-satu.
+ */
+var GURU_RASMI_ID = '1JF4x13jkqMTuII8h_BhJIpKGwPJwGWHjMh1xn-yHkJ4', GURU_RASMI_TAB = 'DATA RASMI GURU 2027';
+function lajurGuru_(sh, kepala) {
+  var h = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(kemas_), n = sh.getLastRow() - 1, v = {}, pos = {};
+  Object.keys(kepala).forEach(function (k) { var c = h.indexOf(kepala[k]); pos[k] = c + 1; v[k] = c < 0 || n < 1 ? [] : sh.getRange(2, c + 1, n, 1).getDisplayValues().map(function (r) { return r[0].trim(); }); });
+  var hasil = []; for (var i = 0; i < n; i++) { var o = { baris: i + 2 }; Object.keys(kepala).forEach(function (k) { o[k] = v[k][i] || ''; }); hasil.push(o); }
+  return { pos: pos, baris: hasil };
+}
+function emelSekolah_(e) { return /^[^@\s]+@[^@\s]+$/.test(e) && e.split('@')[1] === DOMAIN; }
+function idGuru_(x) { var k = kemas_(x).replace(/[^A-Z0-9]/g, ''); return k === 'TIADA' ? '' : k; }
+/** "TC SYAFIQAH" = "Tc Syafiqah" = "SYAFIQAH" */
+function panggilan_(x) { return kemas_(x).replace(/^(TC|TEACHER|SIR|USTAZAH|USTAZ|USTZH|UST|US|U|CIKGU)\.? /, '').replace(/[^A-Z0-9]/g, ''); }
+function bacaRasmi_() {
+  var sh = SpreadsheetApp.openById(GURU_RASMI_ID).getSheetByName(GURU_RASMI_TAB); if (!sh) throw ralat_('Tab ' + GURU_RASMI_TAB + ' tiada dalam data rasmi guru.');
+  var t = lajurGuru_(sh, { penuh: 'NAMA PENUH', emel: 'EMAIL SEKOLAH', id: 'ID SEKOLAH', tc: 'NAMA TC' });
+  if (!t.pos.penuh || !t.pos.emel) throw ralat_('Data rasmi guru mesti ada lajur Nama penuh dan Email sekolah.');
+  var ikut = {}, susun = [];
+  // Borang yang diisi dua kali: jawapan terakhir digunakan
+  t.baris.forEach(function (x) { if (!x.penuh) return; x.emel = x.emel.toLowerCase(); x.id = idGuru_(x.id); x.penuh = kemas_(x.penuh); var k = x.emel || x.id || x.penuh; if (!ikut[k]) susun.push(k); ikut[k] = x; });
+  return susun.map(function (k) { return ikut[k]; });
+}
+function bacaKokoGuru_() {
+  var sh = SpreadsheetApp.openById(GURU_ID).getSheets()[0], kepala = { id: 'ID GURU', penuh: 'NAMA PENUH GURU', nama: 'NAMA GURU', emel: 'EMEL', hrt: 'KELAS HRT', jawatan: 'JAWATAN / PERANAN' };
+  Object.keys(LAJUR_GURU).forEach(function (k) { kepala[k] = LAJUR_GURU[k]; });
+  var t = lajurGuru_(sh, kepala); t.sh = sh; t.baris = t.baris.filter(function (x) { return x.nama || x.penuh || x.emel; }); t.baris.forEach(function (x) { x.emel = x.emel.toLowerCase(); }); return t;
+}
+function unitGuru_(x) { var o = {}; Object.keys(LAJUR_GURU).forEach(function (k) { o[k] = x[k]; }); return o; }
+/** {baharu, keluar, kemas, kurang, kosong}. Setiap perkara ada kunci yang dikira semula semasa diterima. */
+function bezaGuru_() {
+  var r = bacaRasmi_(), t = bacaKokoGuru_(), guna = {}, o = { baharu: [], keluar: [], kemas: [], kurang: [], kosong: [], rasmi: r.length, koko: t.baris.length };
+  if (r.length < 15) throw ralat_('Data rasmi guru hanya ada ' + r.length + ' nama. Semak fail itu dahulu.');
+  var satu = function (v) { return v.length === 1 ? v[0] : null; };
+  var bebas = function (f) { return r.filter(function (y, n) { return !guna[n] && f(y); }); };
+  var cari = [
+    function (x) { return x.emel && satu(bebas(function (y) { return y.emel === x.emel; })); },
+    function (x) { return idGuru_(x.id) && satu(bebas(function (y) { return y.id === idGuru_(x.id); })); },
+    function (x) { return x.penuh && satu(bebas(function (y) { return kunciNama_(y.penuh) === kunciNama_(x.penuh); })); },
+    function (x) { return !x.emel && !idGuru_(x.id) && satu(bebas(function (y) { return panggilan_(y.tc || y.penuh) === panggilan_(x.nama); })); }
+  ], padan = {};
+  cari.forEach(function (f) { t.baris.forEach(function (x) { if (padan[x.baris]) return; var y = f(x); if (y) { padan[x.baris] = y; guna[r.indexOf(y)] = true; } }); });
+  t.baris.forEach(function (x) {
+    var y = padan[x.baris], ada = Object.keys(LAJUR_GURU).some(function (k) { return x[k]; });
+    if (!y) { o.keluar.push({ kunci: 'K' + kunciNama_(x.penuh || x.nama) + x.emel, nama: x.nama, penuh: x.penuh, emel: x.emel, hrt: x.hrt, unit: unitGuru_(x), baris: x.baris, jawatan: adakahAdmin_(x.emel) }); return; }
+    var ubah = {}; if (emelSekolah_(y.emel) && y.emel !== x.emel) ubah.emel = y.emel; if (y.id && !idGuru_(x.id)) ubah.id = y.id; if (!x.penuh && y.penuh.split(' ').length > 2) ubah.penuh = y.penuh;
+    if (Object.keys(ubah).length) o.kemas.push({ kunci: 'U' + x.baris + JSON.stringify(ubah), nama: x.nama, ubah: ubah, lama: { emel: x.emel, id: x.id, penuh: x.penuh }, baris: x.baris });
+    else if (!emelSekolah_(x.emel)) o.kurang.push(x.nama);
+    if (!ada && x.emel) o.kosong.push({ kunci: 'E' + x.emel, nama: x.nama, penuh: x.penuh, emel: x.emel, hrt: x.hrt, baris: x.baris });
+  });
+  r.forEach(function (y, n) { if (guna[n]) return; if (emelSekolah_(y.emel)) o.baharu.push({ kunci: 'B' + y.emel, penuh: y.penuh, tc: kemas_(y.tc), emel: y.emel, id: y.id }); else o.kurang.push(y.penuh); });
+  // Data rasmi yang tersilap padam tidak boleh kelihatan seperti ramai guru berhenti
+  o.ramai = o.keluar.length > Math.max(5, t.baris.length * 0.3);
+  return { o: o, t: t };
+}
+function guruRasmi_(guru, d, s) {
+  buka_(guru, s); var o = bezaGuru_().o, kumpulan = {}, kelas = [];
+  Object.keys(RASMI).forEach(function (k) { kumpulan[k] = tabKumpulan_(SpreadsheetApp.openById(RASMI[k])).map(function (x) { return x.getName(); }); });
+  induk_().forEach(function (m) { if (kelas.indexOf(m.kelas) < 0) kelas.push(m.kelas); });
+  ['keluar', 'kemas', 'kosong'].forEach(function (k) { o[k].forEach(function (x) { delete x.baris; }); }); o.kumpulan = kumpulan; o.kelas = kelas.sort(); o.link = 'https://docs.google.com/spreadsheets/d/' + GURU_RASMI_ID + '/edit';
+  return o;
+}
+/** d = {jenis: baharu|kemas|keluar|kosong, kunci, unit?, hrt?} */
+function terimaGuru_(guru, d, s) {
+  buka_(guru, s); if (['baharu', 'kemas', 'keluar', 'kosong'].indexOf(d.jenis) < 0) throw ralat_('Permintaan tidak dikenali.');
+  var hasil = berkunci_(function () {
+    var b = bezaGuru_(), x = b.o[d.jenis].filter(function (y) { return y.kunci === d.kunci; })[0], t = b.t, sh = t.sh, tulis = {};
+    if (!x) throw ralat_('Senarai sudah berubah. Muat semula halaman.', 'BERUBAH');
+    if (d.jenis === 'baharu' || d.jenis === 'kosong') {
+      Object.keys(LAJUR_GURU).forEach(function (k) { var n = d.unit && d.unit[k]; if (!n) return; if (!tabKumpulan_(SpreadsheetApp.openById(RASMI[k])).some(function (y) { return y.getName() === n; })) throw ralat_('Kumpulan tidak dikenali.'); tulis[k] = n; });
+      if (d.hrt) { if (!induk_().some(function (m) { return m.kelas === d.hrt; })) throw ralat_('Kelas tidak dikenali.'); tulis.hrt = d.hrt; }
+      if (d.jenis === 'kosong' && !Object.keys(tulis).length) throw ralat_('Pilih sekurang-kurangnya satu kumpulan.');
+    }
+    if (d.jenis === 'baharu') { tulis.id = x.id || ''; tulis.penuh = x.penuh; tulis.nama = x.tc || x.penuh.split(' ').slice(0, 2).join(' '); tulis.emel = x.emel; tulis.jawatan = 'TEACHER'; }
+    if (d.jenis === 'kemas') tulis = x.ubah;
+    if (d.jenis === 'keluar') {
+      if (b.o.ramai) throw ralat_('Terlalu ramai guru tiada dalam data rasmi. Semak data rasmi dahulu.');
+      if (x.jawatan) throw ralat_(x.nama + ' ialah Koordinator Koko. Serahkan jawatan itu dahulu.');
+      sh.deleteRow(x.baris);
+    } else {
+      var n = x.baris || t.baris.reduce(function (m, y) { return Math.max(m, y.baris); }, 1) + 1; if (n > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 20);
+      Object.keys(tulis).forEach(function (k) { if (t.pos[k] && tulis[k]) sh.getRange(n, t.pos[k]).setNumberFormat('@').setValue(tulis[k]); });
+    }
+    var log = tabDb_('LOG GURU', ['MASA', 'OLEH', 'PERKARA', 'NAMA', 'EMEL', 'BUTIRAN']), m = log.getLastRow() + 1; if (m > log.getMaxRows()) log.insertRowsAfter(log.getMaxRows(), 100);
+    log.getRange(m, 1, 1, 6).setNumberFormat('@').setValues([[masa_(), guru.nama, { baharu: 'DITAMBAH', kemas: 'DIKEMAS KINI', keluar: 'DIBUANG', kosong: 'KUMPULAN DIISI' }[d.jenis], x.penuh || x.nama, x.emel || (x.ubah || {}).emel || '', JSON.stringify(d.jenis === 'keluar' ? { nama: x.nama, hrt: x.hrt, unit: x.unit } : tulis)]]);
+    return true;
+  });
+  CacheService.getScriptCache().remove('guru3'); lupaMurid_(); return hasil;
+}
+/** Maklumkan koordinator sekali bagi setiap perubahan yang sudah stabil. */
+function semakGuru_() {
+  var o = bezaGuru_().o, p = PropertiesService.getScriptProperties(), nama = function (v) { return v.map(function (x) { return x.penuh || x.nama; }).join(', '); };
+  var isi = [o.baharu.length ? 'Baharu: ' + nama(o.baharu) : '', o.ramai ? 'AMARAN: ' + o.keluar.length + ' guru koko tiada dalam data rasmi. Semak data rasmi, mungkin tersilap padam.' : o.keluar.length ? 'Tiada lagi dalam data rasmi: ' + nama(o.keluar) : '', o.kemas.length ? 'Maklumat berubah: ' + nama(o.kemas) : ''].filter(Boolean);
+  var cap = isi.length ? capKata_(isi.join('|'), 'guru').slice(0, 20) : ''; if (cap === sifat_('GURU_BEZA')) { p.deleteProperty('GURU_TUNGGU'); return; }
+  // Sheet mungkin masih diubah: maklumkan hanya apabila keadaan sama pada dua semakan berturut-turut
+  if (sifat_('GURU_TUNGGU') !== cap + '.') { p.setProperty('GURU_TUNGGU', cap + '.'); return; }
+  p.deleteProperty('GURU_TUNGGU');
+  if (cap) { surat_(koordinator_(), 'Data guru berubah: perlu semakan anda', '<p>Data rasmi guru tidak sama dengan senarai guru koko.</p><ul>' + isi.map(function (t) { return '<li>' + html_(t) + '</li>'; }).join('') + '</ul><p>Belum ada apa-apa yang diubah. Buka <b>Admin › Guru</b> untuk menerima perubahan dan meletakkan cikgu baharu dalam kumpulannya.</p>'); try { maklumAdmin_('👩‍🏫 Data guru berubah\n\n' + isi.join('\n') + '\n\nBuka Admin › Guru untuk menerimanya.'); } catch (x) { console.error(String(x && x.message || x)); } }
+  p.setProperty('GURU_BEZA', cap);
+}
+
 /* ---------- jawatan: Koordinator Koko dan Pengetua ---------- */
 /*
  * Akses koordinator = ADMIN_EMEL dalam Script properties (tidak boleh diubah melalui Google Sheet). Pengetua = tab JAWATAN, lihat sahaja.
@@ -1888,6 +1992,7 @@ function ujiKod_() {
 /** Dipanggil oleh Pemuat.gs setiap 10 minit: sediakan senarai supaya guru tidak menunggu. */
 function tiapMasa_() {
   var jam = Number(Utilities.formatDate(new Date(), ZON, 'H')); if (jam < 6 || jam > 22) return;
+  try { semakGuru_(); } catch (x) { console.error('Data guru: ' + String(x && x.message || x)); }
   try { ringkasanBulan_(); } catch (x) { console.error('Ringkasan bulan: ' + String(x && x.message || x)); }
   try { kemasKelas_(); } catch (x) { console.error('Class list: ' + String(x && x.message || x)); }
   try { CacheService.getScriptCache().removeAll(['induk5', 'guru3']); lupaMurid_(); senaraiPenuh_(); } catch (x) { console.error('Sedia senarai: ' + String(x && x.message || x)); }

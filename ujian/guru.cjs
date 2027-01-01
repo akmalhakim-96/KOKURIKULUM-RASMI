@@ -1,0 +1,28 @@
+// Ujian data rasmi guru. Jalankan: node ujian/guru.cjs
+const assert=require('assert'),buat=require('./tiruan.cjs'),{fail}=require('./rekod.cjs');
+const f=structuredClone(fail),L='1NMPBEuAscOzzsoc_UaHflJZyATlDOSGq3KwhZSH1cvA',R='1JF4x13jkqMTuII8h_BhJIpKGwPJwGWHjMh1xn-yHkJ4',D='@sekolahtinta.edu.my';
+const H=['ID GURU','NAMA PENUH GURU','KELAS HRT','NAMA GURU','JAWATAN / PERANAN','UNIT BERUNIFORM','SUKAN & PERMAINAN','KELAB & PERSATUAN','EMEL','NO TELEFON','KAD PENGENALAN'],A=i=>'GURU '+'ABCDEFGHIJKLMNOPQR'[i]+' BIN AYAH';
+f[L]={X:[H,['TS1','BOS BIN AYAH','','SIR BOS','','','','','bos'+D,'012','RAHSIA'],...Array.from({length:15},(_,i)=>['TS'+(10+i),A(i),'','TC '+i,'TEACHER','BSMM','','','g'+i+D,'012','RAHSIA']),['TIADA','','','SIR IRFAN','','','BADMINTON','','','',''],['TS99','SUDAH PERGI BIN AYAH','','TC PERGI','','PENGAKAP MUDA','','','pergi'+D,'012','RAHSIA'],['TS98','TIADA KUMPULAN BIN AYAH','','TC KOSONG','','','','','kosong'+D,'','']]};
+const rasmi=[['Timestamp','Nama penuh','No. IC','Email sekolah','ID sekolah','Nama TC'],['x','Bos Bin Ayah ','RAHSIA','BOS'+D,'TS001x',''],...Array.from({length:15},(_,i)=>['x',A(i),'RAHSIA','g'+i+D,'ts'+(10+i),'Tc '+i]),['','TC IRFAN','','','','Tc Irfan'],['','TIADA KUMPULAN BIN AYAH','','kosong'+D,'TS98',''],['x','ORANG BAHARU BINTI ALI','RAHSIA','baru'+D,'TS200','Tc Baru'],['x','GUNA GMAIL BINTI ALI','RAHSIA','a@gmail.com','TS201','Tc G']];
+f[R]={'DATA RASMI GURU 2027':rasmi};f['1SbzECr_Wxs4NuajJ2S3Nm7702mPiMrv6usM7wb_0mwo']={'SEMUA MURID':[['NAMA','KELAS (2027)','RUMAH 2027'],['MURID SATU','4 MOTIVATOR','MERAH']]};
+const emel=[],props={ADMIN_EMEL:'bos'+D,CLIENT_ID:'c',ADMIN_PASSWORD:'z'};class T extends Date{constructor(...a){super(...(a.length?a:['2027-01-10T02:00:00Z']))}}
+const G=buat(f,props,{Date:T,emel:o=>emel.push(o)});G.pasang();for(const n of ['bos','g0','baru','pergi'])G.cache.set('sesi:'+n,n+D);
+const ok=(a,d,s='bos')=>{const r=G.panggil(a,d,s);assert(r.ok,a+': '+r.mesej+G.ralat.join());return r.data},tak=(re,a,d,s='bos')=>{const r=G.panggil(a,d,s);assert(!r.ok&&re.test(r.mesej),a+JSON.stringify(r))},S=()=>G.buku.get(L).s[0].d,DR=()=>G.buku.get(R).s[0].d;
+for(const a of ['guruRasmi','terimaGuru']){tak(/kata laluan/,a,{});tak(/kata laluan/,a,{},'g0')}ok('admin',{kataLaluan:'z'});
+let o=ok('guruRasmi',{});assert.deepEqual([o.baharu.map(x=>x.penuh),o.keluar.map(x=>x.nama),o.kemas.length,o.kosong.map(x=>x.nama),o.kurang,o.ramai],[['ORANG BAHARU BINTI ALI'],['TC PERGI'],0,['SIR BOS','TC KOSONG'],['SIR IRFAN','GUNA GMAIL BINTI ALI'],false]);assert(!/RAHSIA|012/.test(JSON.stringify(o)));
+// makluman sekali sahaja; tiada yang berubah sendiri
+const dulu=JSON.stringify(S());G.tiapMasa_();assert.equal(emel.length,0);DR()[19][1]='NAMA SEDANG DITAIP';G.tiapMasa_();assert.equal(emel.length,0);DR()[19][1]='ORANG BAHARU BINTI ALI';G.tiapMasa_();G.tiapMasa_();G.tiapMasa_();assert.equal(emel.length,1); // tunggu sehingga stabil, kemudian sekali
+assert.match(emel[0].body,/Baharu: ORANG BAHARU[\s\S]*Tiada lagi dalam data rasmi: SUDAH PERGI/);assert.equal(JSON.stringify(S()),dulu);tak(/tiada dalam senarai guru/,'mula',{},'baru');
+// terima cikgu baharu terus dengan kumpulan
+const B=o.baharu[0].kunci;tak(/Kumpulan tidak/,'terimaGuru',{jenis:'baharu',kunci:B,unit:{'Unit Beruniform':'X'}});tak(/Kelas tidak/,'terimaGuru',{jenis:'baharu',kunci:B,hrt:'9 X'});tak(/tidak dikenali/,'terimaGuru',{jenis:'constructor',kunci:B});tak(/berubah/,'terimaGuru',{jenis:'baharu',kunci:'Bsesiapa'+D});
+ok('terimaGuru',{jenis:'baharu',kunci:B,unit:{'Unit Beruniform':'BSMM'},hrt:'4 MOTIVATOR'});assert.deepEqual(Array.from(S().at(-1).slice(0,9),x=>x||''),['TS200','ORANG BAHARU BINTI ALI','4 MOTIVATOR','TC BARU','TEACHER','BSMM','','','baru'+D]);const m=ok('mula',{},'baru');assert.deepEqual([m.guru.hrt,m.kumpulan.map(k=>k.nama)],['4 MOTIVATOR',['BSMM']]);
+// buang: akses tamat serta-merta, butiran lama ada dalam log
+ok('mula',{},'pergi');ok('terimaGuru',{jenis:'keluar',kunci:o.keluar[0].kunci});tak(/tiada dalam senarai guru/,'mula',{},'pergi');assert(!S().some(x=>x[8]==='pergi'+D));assert.equal(S().length,20);const log=G.buku.get(props.DATABASE).getSheetByName('LOG GURU').d;assert.match(JSON.stringify(log.at(-1)),/DIBUANG.*PENGAKAP MUDA/);
+// kumpulan untuk yang masih kosong
+tak(/sekurang/,'terimaGuru',{jenis:'kosong',kunci:'Ekosong'+D});ok('terimaGuru',{jenis:'kosong',kunci:'Ekosong'+D,unit:{'Kelab & Persatuan':'KELAB MEDIA'}});assert.equal(S().find(x=>x[8]==='kosong'+D)[7],'KELAB MEDIA');
+// emel dan nama penuh menyusul dalam data rasmi, dipadan ikut nama panggilan
+DR().find(x=>x[1]==='TC IRFAN').splice(1,5,'AHMAD IRFAN BIN ALI','RAHSIA','irfan'+D,'TS300','Tc Irfan');o=ok('guruRasmi',{});assert.deepEqual([o.baharu.length,o.kemas.map(x=>x.ubah)],[0,[{emel:'irfan'+D,id:'TS300',penuh:'AHMAD IRFAN BIN ALI'}]]);ok('terimaGuru',{jenis:'kemas',kunci:o.kemas[0].kunci});assert.deepEqual(Array.from(S().find(x=>x[3]==='SIR IRFAN').slice(0,9),x=>x||''),['TS300','AHMAD IRFAN BIN ALI','','SIR IRFAN','','','BADMINTON','','irfan'+D]);
+// koordinator tidak boleh terbuang; data rasmi yang tersilap padam tidak membuang sesiapa
+const penuh=structuredClone(DR());DR().splice(1,1);o=ok('guruRasmi',{});tak(/Serahkan jawatan/,'terimaGuru',{jenis:'keluar',kunci:o.keluar[0].kunci});DR().length=0;DR().push(...structuredClone(penuh));
+DR().push(...Array.from({length:12},(_,i)=>['','LAIN '+'ABCDEFGHIJKL'[i]+' BIN X','','l'+i+D,'','']));DR().splice(2,12);o=ok('guruRasmi',{});assert.equal(o.ramai,true);tak(/Terlalu ramai/,'terimaGuru',{jenis:'keluar',kunci:o.keluar[0].kunci});DR().length=5;tak(/hanya ada/,'guruRasmi',{});
+assert.deepEqual(G.ralat.filter(x=>!/^Class list/.test(x)),[]);console.log('Guru: semua ujian lulus');
