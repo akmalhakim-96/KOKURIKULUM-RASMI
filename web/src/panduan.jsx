@@ -57,9 +57,11 @@ export default function Panduan({d,tab,paksa,tamat}){const [senarai,setSenarai]=
  useEffect(()=>{let on=true,n=0;const lihat=()=>{if(!on)return;const sibuk=document.querySelector('main .rangka');if(sibuk&&n++<40)return setTimeout(lihat,250);
    const v=(LANGKAH[tab]?.langkah||[]).filter(x=>(!x[3]||x[3](d))&&nampak(x[0]));if(!v.length)return tamat();setSenarai(v)};const j=setTimeout(lihat,paksa?80:900);return()=>{on=false;clearTimeout(j)}},[]);
  const x=senarai?.[i];
- useEffect(()=>{if(!senarai)return;const r=document.getElementById('root'),dulu=document.activeElement;r.inert=true;return()=>{r.inert=false;dulu?.focus?.({preventScroll:true})}},[senarai]);
+ useLayoutEffect(()=>{if(!senarai)return;const r=document.getElementById('root'),dulu=document.activeElement;r.inert=true;r.style.paddingBottom='60vh'/* halaman pendek pun boleh ditatal */;return()=>{r.inert=false;r.style.paddingBottom='';dulu?.focus?.({preventScroll:true})}},[senarai]);
  useLayoutEffect(()=>{if(!x)return;let id,akhir='';const e=nampak(x[0]);if(!e){lanjut();return}
-  const b=e.getBoundingClientRect();e.scrollIntoView({block:b.height>innerHeight*.5?'start':'center',behavior:'instant'});if(b.height>innerHeight*.5)scrollBy({top:-84,behavior:'instant'});
+  const muat=(innerHeight-e.getBoundingClientRect().height)/2>=(kad.current?.offsetHeight||260)+36;
+  // Di tengah jika kad muat; jika tidak, di bawah kepala halaman supaya kad muat di bawahnya
+  e.scrollIntoView({block:muat?'center':'start',behavior:'instant'});if(!muat)scrollBy({top:-84,behavior:'instant'});
   const ukur=()=>{const s=nampak(x[0]);if(s){const r=s.getBoundingClientRect(),W=innerWidth,H=innerHeight,h=kad.current?.offsetHeight||230,p=8;
     let a=Math.max(6,r.top-p),z=Math.min(H-6,r.bottom+p);const kiri=Math.max(6,r.left-p),kanan=Math.min(W-6,r.right+p);
     // Sasaran tinggi: serlahkan bahagian atasnya supaya kad masih muat
