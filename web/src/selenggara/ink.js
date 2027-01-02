@@ -1,5 +1,12 @@
 // Latar "dakwat": cecair perlahan dilukis oleh cip grafik (sama seperti Duty Master). Fail ini sama di web cikgu dan web ibu bapa.
-const FRAG=`precision mediump float;uniform vec2 r;uniform float t,k;uniform vec2 m;uniform vec3 a,b,c;
+// Telefon benar-benar guna ketepatan rendah jika diminta mediump: corak jadi rata dan gelap. Minta highp bila ada.
+const FRAG=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 r;uniform float t,k;uniform vec2 m;uniform vec3 a,b,c;
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
 vec4 q=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
 return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);}
