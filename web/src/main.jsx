@@ -11,10 +11,11 @@ import {DaftarMurid,RumahSukan} from './daftar.jsx';
 import Direktori from './direktori.jsx';
 import Koko from './koko.jsx';
 import Guru from './guru.jsx';
+import {useSelenggara,Selenggara,SuisSelenggara} from './selenggara.jsx';
 import Panduan,{adaPanduan,sudahPandu} from './panduan.jsx';
 import {Jawatan,Peringatan,SerahMasuk} from './jawatan.jsx';
 import {Notis,ButangNotis,keadaan,segarkanNotis} from './notis.jsx';
-import {api,ambil,isi,mulaLama,simpanMula,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat} from './api.js';
+import {api,ambil,isi,mulaLama,simpanMula,sedia,CLIENT_ID,adaSesi,setSesi,bilaTamat,bilaTutup} from './api.js';
 import {Segmen,Bar,Semak,pasangTinta} from './gerak.jsx';
 
 /* ---------- bantu ---------- */
@@ -190,6 +191,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const [tab,setTab]=useState('utama'),[drawer,setDrawer]=useState(false),[bell,setBell]=useState(false),[pilih,setPilih]=useState({}),[draf,setDraf]=useState({});
  const [cfg,setCfgState]=useState(CFG),[admin,setAdmin]=useState(false),[bhg,setBhg]=useState('tetapan'),[terbuka,setTerbuka]=useState(!window.pembuka),[baik,setBaik]=useState('');
  const [notis,setNotis]=useState(false),[stNotis,setStNotis]=useState('');
+ const [tutup,setTutup]=useSelenggara(),[pintu,setPintu]=useState(false);
  const [drawerOn,drawerOut]=usePresence(drawer),[bellOn,bellOut]=usePresence(bell,200);
  CFG=cfg;
  const setCfg=v=>{const g=gabung(v);CFG=g;setCfgState(g);document.title='Kokurikulum '+g.tahun+' | '+g.nama;try{localStorage.setItem('pajsk-tetapan',JSON.stringify(g))}catch{}};
@@ -198,11 +200,11 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const muat=async(awal,senyap)=>terima(awal?.guru?awal:await api('mula'),senyap===true);
  // Data lama dipaparkan, kehadiran dikunci sehingga data terkini sampai
  const semakSemula=async()=>{setSegarD({});try{await muat(null,true)}catch(e){if(e.kod!=='SESI')setSegarD({err:e.message});}};
- const cuba=()=>{setGagal('');const lama=mulaLama();if(lama?.guru){setD(lama);setMula(false);semakSemula();return}setMula(true);muat().catch(e=>{if(e.kod!=='SESI')setGagal(e.message)})};
+ const cuba=()=>{setGagal('');const lama=mulaLama();if(lama?.guru){setD(lama);setMula(false);semakSemula();return}setMula(true);muat().catch(e=>{if(e.kod==='SELENGGARA')setMula(false);else if(e.kod!=='SESI')setGagal(e.message)})};
  const segarkan=async()=>{setSegar(true);try{await muat()}catch(e){if(e.kod!=='SESI')alertMsg(e.message)}finally{setSegar(false)}};
  const [toast,setToast]=useState('');const alertMsg=m=>{setToast(m);setTimeout(()=>setToast(''),5000)};
  const bersih=()=>{introSeen=false;setSesi(null);setD(null);setMula(false);setAdmin(false);setDraf({});setPilih({});setTab('utama');setBell(false);setDrawer(false)};
- useEffect(()=>{bilaTamat(m=>{setNota(m);vt(bersih)});if(sedia)api('tetapan').then(setCfg).catch(()=>{});if(adaSesi()&&sedia)cuba();else setMula(false)},[]);
+ useEffect(()=>{bilaTutup(()=>setTutup(true));bilaTamat(m=>{setNota(m);vt(bersih)});if(sedia)api('tetapan').then(setCfg).catch(()=>{});if(adaSesi()&&sedia)cuba();else setMula(false)},[]);
  // Selepas log masuk: minta pasang notifikasi jika peranti ini belum memasangnya
  const emelNotis=d?.notis?d.guru.emel:'';
  useEffect(()=>{setNotis(false);if(!emelNotis)return;let on=true;keadaan(emelNotis).then(x=>{if(!on)return;setStNotis(x);if(x==='hidup')segarkanNotis().catch(()=>{});else setNotis(true)});return()=>{on=false}},[emelNotis]);
@@ -218,6 +220,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const go=t=>vt(()=>{setTab(t);setDrawer(false);setBell(false);window.scrollTo({top:0,behavior:'instant'})});
  const buka=(k,w)=>{setPilih({k:k.kategori+k.nama,w});go('hadir')};
  const keluar=()=>{api('keluar').catch(()=>{});window.google?.accounts?.id?.disableAutoSelect();setNota('');vt(bersih)};
+ if(tutup&&!mula&&!d?.guru.admin&&!(pintu&&!d))return <Selenggara logo={cfg.logo} onAdmin={()=>{if(d){window.google?.accounts?.id?.disableAutoSelect();bersih()}setPintu(true)}}/>;
  if(mula)return <div data-sedia={gagal?"":undefined} className="min-h-screen bg-[#082036] text-white flex flex-col items-center justify-center gap-4 p-4"><div className="logo-hidup">{!gagal&&<><i/><i/></>}<Logo besar/></div>{gagal?<><Ralat>{gagal}</Ralat><button onClick={cuba} className="px-5 py-2.5 rounded-2xl bg-blue-600 text-sm font-black cursor-pointer">Cuba lagi</button></>:<p role="status" className="sr-only">Memuatkan data</p>}</div>;
  if(!d)return <Masuk onIn={muat} nota={nota}/>;
  const ubah=(k,w,f)=>setD(x=>({...x,kumpulan:x.kumpulan.map(g=>g.nama===k.nama&&g.kategori===k.kategori?{...g,murid:g.murid.map(m=>({...m,hadir:m.hadir.map((v,i)=>i===w-1?f(m):v)}))}:g)}));
@@ -241,9 +244,10 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
     {bellOn&&<div className={(bellOut?'closing ':'')+"pop absolute right-3 top-14 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3.5 text-xs space-y-1.5"}><b className="block">Pemberitahuan</b>{lagi.length>0&&<p className="text-rose-700 font-bold">{lagi.length} perjumpaan belum ditanda.</p>}{next&&<p className="text-slate-600">Seterusnya: {next.k.nama}, minggu {next.j.minggu}, {papar(next.j.tarikh)}{next.j.jenis==='R'?' (rumah sukan)':next.j.tempat?' di '+next.j.tempat:''}.</p>}{!lagi.length&&!next&&<p className="text-slate-600">Tiada pemberitahuan.</p>}{d.notis&&<ButangNotis st={stNotis} buka={()=>{setBell(false);setNotis(true)}}/>}</div>}
    </header>
    {d.serah&&terbuka&&<SerahMasuk key={d.serah.id+d.serah.peranan} s={d.serah} siap={async m=>{await muat();setBaik(m);setTimeout(()=>setBaik(''),6000)}}/>}
+   {tutup&&<div className="bg-rose-700 text-white text-xs font-black text-center px-3 py-1.5">MOD PENYELENGGARAAN HIDUP: cikgu dan ibu bapa tidak boleh guna website.</div>}
    {d.mod==='UJIAN'&&<div className="bg-[#FFC928] text-slate-950 text-xs font-black text-center px-3 py-1.5">MOD UJIAN: tarikh akan datang boleh ditanda. Padam rekod ujian selepas mencuba.</div>}
    <main className="vt-page max-w-[1280px] mx-auto px-3.5 md:px-8 py-4 md:py-6 pb-28 md:pb-10">
-    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,semak:{x:d,segar:!!segarD.ok,err:segarD.err,muat:semakSemula},pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='koko'&&<Koko/>}{tab==='direktori'&&<Direktori/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<div className="space-y-4">{admin&&d.jawatan&&<><Title t="Admin" s="Tetapan, pemegang jawatan dan peringatan kepada cikgu."/><Segmen label="Bahagian admin" isi={[['tetapan','Tetapan'],...(d.guruRasmi?[['guru','Guru']]:[]),['jawatan','Jawatan'],['peringatan','Peringatan']]} nilai={bhg} ubah={setBhg}/></>}{admin&&bhg==='guru'&&d.guruRasmi?<Guru kunci={()=>setAdmin(false)}/>:admin&&bhg==='jawatan'&&d.jawatan?<Jawatan kunci={()=>setAdmin(false)}/>:admin&&bhg==='peringatan'&&d.jawatan?<Peringatan kunci={()=>setAdmin(false)}/>:<><Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>{admin&&d.tukarMod&&<Mod mod={d.mod} siap={muat} kunci={()=>setAdmin(false)}/>}</>}</div>}
+    {tab==='utama'&&<Utama {...{d,buka,go}}/>}{tab==='takwim'&&<Takwim d={d}/>}{tab==='hadir'&&<Hadir {...{d,semak:{x:d,segar:!!segarD.ok,err:segarD.err,muat:semakSemula},pilih,setPilih,draf,setDraf,ubah,muat:segarkan}}/>}{tab==='rekod'&&<Rekod d={d}/>}{tab==='daftar'&&<DaftarMurid d={d} muat={segarkan}/>}{tab==='koko'&&<Koko/>}{tab==='direktori'&&<Direktori/>}{tab==='rumah'&&d.guru.rumah?.length>0&&<RumahSukan d={d} muat={segarkan}/>}{tab==='admin'&&d.guru.admin&&<div className="space-y-4">{admin&&d.jawatan&&<><Title t="Admin" s="Tetapan, pemegang jawatan dan peringatan kepada cikgu."/><Segmen label="Bahagian admin" isi={[['tetapan','Tetapan'],...(d.guruRasmi?[['guru','Guru']]:[]),['jawatan','Jawatan'],['peringatan','Peringatan']]} nilai={bhg} ubah={setBhg}/></>}{admin&&bhg==='guru'&&d.guruRasmi?<Guru kunci={()=>setAdmin(false)}/>:admin&&bhg==='jawatan'&&d.jawatan?<Jawatan kunci={()=>setAdmin(false)}/>:admin&&bhg==='peringatan'&&d.jawatan?<Peringatan kunci={()=>setAdmin(false)}/>:<><Admin cfg={cfg} setCfg={setCfg} open={admin} setOpen={setAdmin}/>{admin&&d.tukarMod&&<Mod mod={d.mod} siap={muat} kunci={()=>setAdmin(false)}/>}{admin&&<SuisSelenggara hidup={tutup} siap={setTutup} kunci={()=>setAdmin(false)}/>}</>}</div>}
    </main></div>
   {pandu&&pandu.tab===tab&&<Panduan key={tab+(pandu.n||'')} d={d} tab={tab} paksa={pandu.paksa} tamat={()=>setPandu(null)}/>}
   {notis&&terbuka&&!d.serah&&<Notis kunci={d.notis} emel={d.guru.emel} st={stNotis} setSt={setStNotis} tutup={()=>setNotis(false)}/>}

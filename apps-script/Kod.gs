@@ -38,13 +38,15 @@ function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents);
     var d = b.data || {};
+    if (b.aksi === 'status') return jawab_({ ok: true, data: { selenggara: selenggara_() } });
     if (b.aksi === 'tetapan') return jawab_({ ok: true, data: bacaTetapan_() });
     if (b.aksi === 'notis') return jawab_({ ok: true, data: notis_(d.endpoint) });
     if (b.aksi === 'maklumIbuBapa') return jawab_({ ok: true, data: maklumIbuBapa_(d.id) });
     if (b.aksi === 'sijilSukan') return jawab_({ ok: true, data: sijilSukan_(d) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
-    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_, tambahMurid: tambahMurid_, buangTambahan: buangTambahan_, direktori: direktori_, kokurikulum: kokurikulum_, tukarMod: tukarMod_, jawatan: jawatan_, cariPenerima: cariPenerima_, serahJawatan: serahJawatan_, batalSerah: batalSerah_, emelSerah: emelSerah_, sahSerah: sahSerah_, sahGanti: sahGanti_, terimaSerah: terimaSerah_, sambungTelegram: sambungTelegram_, peringatan: peringatan_, ulangPeringatan: ulangPeringatan_, guruRasmi: guruRasmi_, terimaGuru: terimaGuru_, kecualiGuru: kecualiGuru_ };
+    semakSelenggara_(guru.emel);
+    var aksi = { mula: mula_, simpan: simpan_, padam: padam_, admin: admin_, simpanTetapan: simpanTetapan_, keluar: keluar_, semakFail: semakFail_, muatDokumen: muatDokumen_, hantar: hantar_, rekod: rekod_, dokumen: dokumen_, putus: putus_, langgan: langgan_, hentiLanggan: hentiLanggan_, ujiNotis: ujiNotis_, ibuBapa: ibuBapa_, dokumenIbuBapa: dokumenIbuBapa_, putusIbuBapa: putusIbuBapa_, laporan: laporan_, senaraiDaftar: senaraiDaftar_, daftarMurid: daftarMurid_, buangMurid: buangMurid_, rumahSukan: rumahSukan_, simpanRumah: simpanRumah_, kelasKoko: kelasKoko_, simpanKoko: simpanKoko_, tambahMurid: tambahMurid_, buangTambahan: buangTambahan_, direktori: direktori_, kokurikulum: kokurikulum_, tukarMod: tukarMod_, jawatan: jawatan_, cariPenerima: cariPenerima_, serahJawatan: serahJawatan_, batalSerah: batalSerah_, emelSerah: emelSerah_, sahSerah: sahSerah_, sahGanti: sahGanti_, terimaSerah: terimaSerah_, sambungTelegram: sambungTelegram_, peringatan: peringatan_, ulangPeringatan: ulangPeringatan_, guruRasmi: guruRasmi_, terimaGuru: terimaGuru_, tukarSelenggara: tukarSelenggara_, kecualiGuru: kecualiGuru_ };
     if (!Object.prototype.hasOwnProperty.call(aksi, b.aksi)) throw ralat_('Permintaan tidak dikenali.');
     return jawab_({ ok: true, data: aksi[b.aksi](guru, d, b.sesi) });
   } catch (x) {
@@ -56,6 +58,16 @@ function jawab_(o) { return ContentService.createTextOutput(JSON.stringify(o)).s
 function ralat_(mesej, kod) { var x = new Error(mesej); x.awam = true; x.kod = kod || 'RALAT'; return x; }
 function sifat_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
 
+/* ---------- mod penyelenggaraan ---------- */
+/** Bila hidup, hanya admin boleh masuk. Web memaparkan halaman "sedang dikemas kini". */
+function selenggara_() { return sifat_('SELENGGARA') === '1'; }
+function semakSelenggara_(emel) { if (selenggara_() && !adakahAdmin_(emel)) throw ralat_('Website sedang dikemas kini. Cuba sebentar lagi.', 'SELENGGARA'); }
+function tukarSelenggara_(guru, d, s) {
+  buka_(guru, s);
+  var p = PropertiesService.getScriptProperties(); if (d.hidup === true) p.setProperty('SELENGGARA', '1'); else p.deleteProperty('SELENGGARA');
+  return { selenggara: selenggara_() };
+}
+
 /* ---------- log masuk ---------- */
 function masuk_(token) {
   if (!token || typeof token !== 'string') throw ralat_('Log masuk Google tidak lengkap.');
@@ -66,6 +78,7 @@ function masuk_(token) {
   if (!sifat_('CLIENT_ID') || t.aud !== sifat_('CLIENT_ID') || !iss || Number(t.exp) * 1000 < Date.now()) throw ralat_('Log masuk Google tidak sah. Cuba sekali lagi.');
   if (String(t.email_verified) !== 'true' || t.hd !== DOMAIN) throw ralat_('Guna akaun Google sekolah (@' + DOMAIN + ').');
   var guru = cariGuru_(t.email);
+  semakSelenggara_(guru.emel);
   var sesi = Utilities.getUuid() + Utilities.getUuid();
   CacheService.getScriptCache().put('sesi:' + sesi, guru.emel, 21600);
   // Terus sertakan data halaman utama supaya guru tidak menunggu permintaan kedua
@@ -225,7 +238,7 @@ function mula_(guru) {
       kumpulan.push({ kategori: kat, nama: sh.getName(), baca: milik.indexOf(sh.getName()) < 0, jadual: jadual_(takwim, kat, sh.getName()), murid: bacaMurid_(sh).murid.map(function (m) { m.id = kenal(m.nama, m.kelas); return m; }) });
     });
   });
-  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, pengetua: guru.pengetua, hrt: guru.hrt, rumah: rumahGuru_(guru) }, serah: serahUntuk_(guru.emel), jawatan: true, guruRasmi: true, daftar: true, direktori: true, kokurikulum: true, tukarMod: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
+  return { guru: { nama: guru.nama, emel: guru.emel, admin: guru.admin, pengetua: guru.pengetua, hrt: guru.hrt, rumah: rumahGuru_(guru) }, serah: serahUntuk_(guru.emel), selenggara: selenggara_(), jawatan: true, guruRasmi: true, daftar: true, direktori: true, kokurikulum: true, tukarMod: true, notis: sifat_('VAPID_PUBLIC'), mod: mod_(), hariIni: hariIni_(), takwim: semua, kumpulan: kumpulan };
 }
 function sasaran_(guru, d) {
   var ss = SpreadsheetApp.openById(idSheet_(d.kategori)), minggu = Number(d.minggu);

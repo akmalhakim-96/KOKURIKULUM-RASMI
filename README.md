@@ -63,6 +63,10 @@ Sumber: DATA RASMI GURU 2027 (`GURU_RASMI_ID`). Lajur No. IC tidak pernah dibaca
 
 `tulisPenasihat_` menulis `GURU PENASIHAT: ...` di baris 3 setiap tab Unit, Sukan dan Kelab setiap 10 minit (hanya jika baris itu kosong atau memang baris tersebut).
 
+## Mod penyelenggaraan
+
+Admin > Tetapan > Mod penyelenggaraan (Script property `SELENGGARA`). Hanya admin boleh masuk; web cikgu dan web ibu bapa memaparkan halaman "sedang dikemas kini" dan menyemak semula setiap minit. Peringatan emel tidak terjejas.
+
 ## Jawatan dan serah tugas
 
 Admin > Jawatan (selepas kata laluan webmaster). Rekod dan tandatangan dalam tab SERAH TUGAS, pemegang dalam tab JAWATAN (DATABASE). Ujian: `node ujian/jawatan.cjs`

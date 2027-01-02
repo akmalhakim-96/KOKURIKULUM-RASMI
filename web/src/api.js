@@ -5,7 +5,8 @@ export const CLIENT_ID=cfg.CLIENT_ID,API_URL=cfg.API_URL;
 const ingat=new Map();
 const TULIS=/^(simpan|padam|daftar|buang|tambah|putus|hantar$|tukar)/;let versi=0;
 let sesi=null;try{sesi=sessionStorage.getItem('pajsk-sesi')}catch{}
-let tamat=()=>{};
+let tamat=()=>{},tutup=()=>{};
+export const bilaTutup=f=>{tutup=f};
 export const bilaTamat=f=>{tamat=f};
 export const adaSesi=()=>!!sesi;
 export const setSesi=s=>{sesi=s;ingat.clear();try{if(!s)sessionStorage.removeItem('pajsk-mula');s?sessionStorage.setItem('pajsk-sesi',s):sessionStorage.removeItem('pajsk-sesi')}catch{}};
@@ -16,7 +17,7 @@ export async function api(aksi,data={}){
  catch{const e=new Error('Tidak dapat hubungi sistem. Semak internet dan cuba lagi.');e.kod='RANGKAIAN';throw e}
  if(TULIS.test(aksi))versi++;
  if(j.ok)return j.data;
- const e=new Error(j.mesej);e.kod=j.kod;if(j.kod==='SESI'){setSesi(null);if(aksi!=='masuk')tamat(j.mesej)}throw e;
+ const e=new Error(j.mesej);e.kod=j.kod;if(j.kod==='SELENGGARA')tutup();if(j.kod==='SESI'){setSesi(null);if(aksi!=='masuk')tamat(j.mesej)}throw e;
 }
 
 /* Salinan terakhir setiap senarai. Halaman menunjukkannya serta-merta; api tetap dipanggil untuk data terkini. */
