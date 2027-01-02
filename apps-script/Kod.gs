@@ -1827,6 +1827,21 @@ function semakGuru_() {
   p.setProperty('GURU_BEZA', cap);
 }
 
+/* ---------- nama guru penasihat dalam helaian Unit, Sukan dan Kelab ---------- */
+/** Baris 2 setiap tab, di bawah tajuk. Hanya ditulis jika kosong atau memang baris ini. */
+function tulisPenasihat_() {
+  var luar = kecuali_(), guru = bacaKokoGuru_().baris.filter(function (x) { return !luar.some(function (k) { return samaOrang_(k, x); }); });
+  Object.keys(RASMI).forEach(function (kat) {
+    var tab = tabKumpulan_(SpreadsheetApp.openById(RASMI[kat])), nama = tab.map(function (s) { return s.getName(); }), ahli = {};
+    guru.forEach(function (x) { padan_(x[kat], nama).forEach(function (n) { (ahli[n] = ahli[n] || []).push(x.nama); }); });
+    tab.forEach(function (sh) {
+      var sel = sh.getRange(2, 1), lama = String(sel.getDisplayValue()).trim(), baru = 'GURU PENASIHAT: ' + ((ahli[sh.getName()] || []).join(', ') || '-');
+      if (lama && lama.indexOf('GURU PENASIHAT:') !== 0) return;
+      if (lama !== baru) sel.setValue(baru);
+    });
+  });
+}
+
 /* ---------- jawatan: Koordinator Koko dan Pengetua ---------- */
 /*
  * Akses koordinator = ADMIN_EMEL dalam Script properties (tidak boleh diubah melalui Google Sheet). Pengetua = tab JAWATAN, lihat sahaja.
@@ -2018,6 +2033,7 @@ function ujiKod_() {
 function tiapMasa_() {
   var jam = Number(Utilities.formatDate(new Date(), ZON, 'H')); if (jam < 6 || jam > 22) return;
   try { semakGuru_(); } catch (x) { console.error('Data guru: ' + String(x && x.message || x)); }
+  try { tulisPenasihat_(); } catch (x) { console.error('Nama penasihat: ' + String(x && x.message || x)); }
   try { ringkasanBulan_(); } catch (x) { console.error('Ringkasan bulan: ' + String(x && x.message || x)); }
   try { kemasKelas_(); } catch (x) { console.error('Class list: ' + String(x && x.message || x)); }
   try { CacheService.getScriptCache().removeAll(['induk5', 'guru4']); lupaMurid_(); senaraiPenuh_(); } catch (x) { console.error('Sedia senarai: ' + String(x && x.message || x)); }

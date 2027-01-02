@@ -5,7 +5,7 @@ class Range{constructor(s,r,c,n=1,m=1){Object.assign(this,{s,r,c,n,m})}
  each(f){for(let i=0;i<this.n;i++)for(let j=0;j<this.m;j++)f(this.r+i-1,this.c+j-1,i,j);return this}
  getValues(){const o=[];this.each((r,c,i,j)=>{(o[i]??=[])[j]=this.s.get(r,c)});return o}
  getDisplayValues(){return this.getValues().map(r=>r.map(disp))}
- setValue(v){return this.each((r,c)=>this.s.set(r,c,v))}
+ getDisplayValue(){return this.getDisplayValues()[0][0]} setValue(v){return this.each((r,c)=>this.s.set(r,c,v))}
  setValues(v){if(v.length!==this.n||v.some(r=>r.length!==this.m))throw Error('dimension');return this.each((r,c,i,j)=>this.s.set(r,c,v[i][j]))}
  setFormula(v){return this.setValue(v)} setNumberFormat(){return this} setFontWeight(){return this} clearContent(){return this.setValue('')}}
 class Sheet{constructor(n,d){this.n=n;this.d=d;this.mc=30;this.mr=Math.max(100,d.length)}

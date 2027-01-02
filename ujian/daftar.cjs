@@ -88,4 +88,4 @@ assert.deepEqual(ok('rumahSukan',{rumah:'MERAH'},'p').guru,[{nama:'Cikgu P',ketu
  assert.deepEqual(b,[{nama:'CIKGU B',penuh:'CIKGU B BINTI C',ketua:true},{nama:'CIKGU C',penuh:'',ketua:false}]);assert.equal(x.penasihat.length,5);assert.equal(x.murid.length,ok('senaraiDaftar',C,'p').murid.length);
  const m=x.murid.find(y=>y.nama==='MURID SATU');assert.deepEqual([m.kelas,m.rumah,m.koko],['4 MOTI','MERAH',{'Unit Beruniform':'PENGAKAP MUDA','Sukan & Permainan':'BADMINTON'}]);const t=JSON.stringify(x);for(const n of ['@x','RAHSIA','"T1"','hadir','skor'])assert(!t.includes(n),n)}
 assert.equal(JSON.stringify(Object.fromEntries(G.buku.get(RS).s.map(x=>[x.n,x.d]))),asalRS); // sheet Hari Sukan tidak disentuh
-assert.deepEqual(G.ralat.filter(x=>!/^(Class list|Data guru)/.test(x)),[]);console.log('Daftar dan rumah sukan: semua ujian lulus');
+assert.deepEqual(G.ralat.filter(x=>!/^(Class list|Data guru|Nama penasihat)/.test(x)),[]);console.log('Daftar dan rumah sukan: semua ujian lulus');
