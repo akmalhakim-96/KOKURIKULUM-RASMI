@@ -171,7 +171,7 @@ function Admin({cfg,setCfg,open,setOpen}){const [pw,setPw]=useState(''),[err,set
 
 /* ---------- log masuk ---------- */
 let gsi;const muatGoogle=()=>gsi??=new Promise((ok,no)=>{if(window.google?.accounts)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{gsi=null;no()};document.head.append(s)});
-function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[sibuk,setSibuk]=useState(false);
+function Masuk({onIn,nota,admin,kembali}){const ref=useRef(),[err,setErr]=useState(nota||''),[sibuk,setSibuk]=useState(false);
  useEffect(()=>{if(!sedia)return;let on=true;
   muatGoogle().then(()=>{if(!on||!ref.current)return;
    google.accounts.id.initialize({client_id:CLIENT_ID,hd:'sekolahtinta.edu.my',callback:async r=>{setSibuk(true);setErr('');try{const s=await api('masuk',{token:r.credential});setSesi(s.sesi);await onIn(s.mula)}catch(e){setErr(e.message);setSibuk(false)}}});
@@ -181,10 +181,10 @@ function Masuk({onIn,nota}){const ref=useRef(),[err,setErr]=useState(nota||''),[
  <div className="relative overflow-hidden bg-[#082036] text-white"><div className="hero-foto absolute inset-0"><img src={CFG.gambar||banner} alt="" className="w-full h-full object-cover kenburns"/></div><div className="masuk-lapis absolute inset-0"/>
   <div className="stagger relative h-full flex flex-col justify-end p-6 md:p-14"><p className="text-sm md:text-lg font-semibold text-blue-100">{CFG.nama}</p><h1 className="tajuk text-[2.6rem] md:text-7xl leading-[.98] mt-1">Kokurikulum <span className="text-[#FFC928]">{CFG.tahun}</span></h1><p className="hidden md:block text-base text-white mt-5 max-w-[46ch]">{CFG.cogan}</p></div></div>
  <div className="stagger flex flex-col items-center md:justify-center text-center gap-5 px-6 py-8"><Logo besar/>
-  <div><h2 className="text-xl text-slate-900">Log masuk cikgu</h2><p className="text-sm text-slate-600 mt-1">Guna emel sekolah. Tiada kata laluan baharu.</p></div>
+  <div><h2 className="text-xl text-slate-900">{admin?'Log masuk admin':'Log masuk cikgu'}</h2><p className="text-sm text-slate-600 mt-1">{admin?'Website sedang diselenggara. Hanya admin boleh masuk buat masa ini.':'Guna emel sekolah. Tiada kata laluan baharu.'}</p></div>
   {sedia?<div className="min-h-[44px] flex justify-center"><div ref={ref} className={sibuk?'hidden':''}/>{sibuk&&<p role="status" className="text-sm font-bold text-blue-700 flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin"/>Mengenal pasti cikgu…</p>}</div>:<p className="text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sistem belum disambungkan. Isi API_URL dan CLIENT_ID dalam config.js.</p>}
   {err&&<Ralat>{err}</Ralat>}
-  <p className="text-xs text-slate-500 max-w-[34ch]">Hanya emel @sekolahtinta.edu.my yang ada dalam senarai guru boleh masuk.</p></div></div>}
+  {admin?<button type="button" onClick={kembali} className="text-sm font-bold text-blue-700 underline underline-offset-4 cursor-pointer py-2">Kembali</button>:<p className="text-xs text-slate-500 max-w-[34ch]">Hanya emel @sekolahtinta.edu.my yang ada dalam senarai guru boleh masuk.</p>}</div></div>}
 
 /* ---------- aplikasi ---------- */
 function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,setMula]=useState(adaSesi()),[gagal,setGagal]=useState(''),[segar,setSegar]=useState(false);
@@ -222,7 +222,7 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const keluar=()=>{api('keluar').catch(()=>{});window.google?.accounts?.id?.disableAutoSelect();setNota('');vt(bersih)};
  if(tutup&&!mula&&!d?.guru.admin&&!(pintu&&!d))return <Selenggara warna={warna} logo={cfg.logo} onAdmin={()=>{if(d){window.google?.accounts?.id?.disableAutoSelect();bersih()}setPintu(true)}}/>;
  if(mula)return <div data-sedia={gagal?"":undefined} className="min-h-screen bg-[#082036] text-white flex flex-col items-center justify-center gap-4 p-4"><div className="logo-hidup">{!gagal&&<><i/><i/></>}<Logo besar/></div>{gagal?<><Ralat>{gagal}</Ralat><button onClick={cuba} className="px-5 py-2.5 rounded-2xl bg-blue-600 text-sm font-black cursor-pointer">Cuba lagi</button></>:<p role="status" className="sr-only">Memuatkan data</p>}</div>;
- if(!d)return <Masuk onIn={muat} nota={nota}/>;
+ if(!d)return <Masuk onIn={muat} nota={nota} admin={tutup} kembali={()=>setPintu(false)}/>;
  const ubah=(k,w,f)=>setD(x=>({...x,kumpulan:x.kumpulan.map(g=>g.nama===k.nama&&g.kategori===k.kategori?{...g,murid:g.murid.map(m=>({...m,hadir:m.hadir.map((v,i)=>i===w-1?f(m):v)}))}:g)}));
  const lagi=tertunggak(d),next=akanDatang(d)[0],awal=d.guru.nama.split(/\s+/).map(w=>w[0]).join('').slice(0,2);
  const item=(id,l,I)=> <button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)} className={'sisi relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-left cursor-pointer '+(tab===id?'text-slate-950 font-black':'text-slate-200 hover:bg-white/10 font-medium')}>{tab===id&&<span className="pill bg-[#FFC928]"/>}<I className="relative w-4 h-4"/><span className="relative">{l}</span></button>;
