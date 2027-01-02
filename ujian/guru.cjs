@@ -9,7 +9,7 @@ const emel=[],props={ADMIN_EMEL:'bos'+D,CLIENT_ID:'c',ADMIN_PASSWORD:'z'};class 
 const G=buat(f,props,{Date:T,emel:o=>emel.push(o)});G.pasang();for(const n of ['bos','g0','baru','pergi'])G.cache.set('sesi:'+n,n+D);
 const ok=(a,d,s='bos')=>{const r=G.panggil(a,d,s);assert(r.ok,a+': '+r.mesej+G.ralat.join());return r.data},tak=(re,a,d,s='bos')=>{const r=G.panggil(a,d,s);assert(!r.ok&&re.test(r.mesej),a+JSON.stringify(r))},S=()=>G.buku.get(L).s[0].d,DR=()=>G.buku.get(R).s[0].d;
 for(const a of ['guruRasmi','terimaGuru']){tak(/kata laluan/,a,{});tak(/kata laluan/,a,{},'g0')}ok('admin',{kataLaluan:'z'});
-let o=ok('guruRasmi',{});assert.deepEqual([o.baharu.map(x=>x.penuh),o.keluar.map(x=>x.nama),o.kemas.length,o.kosong.map(x=>x.nama),o.kurang,o.ramai],[['ORANG BAHARU BINTI ALI'],['TC PERGI'],0,['SIR BOS','TC KOSONG'],['SIR IRFAN','GUNA GMAIL BINTI ALI'],false]);assert(!/RAHSIA|012/.test(JSON.stringify(o)));
+let o=ok('guruRasmi',{});assert.deepEqual([o.baharu.map(x=>x.penuh),o.keluar.map(x=>x.nama),o.kemas.length,o.kosong.map(x=>x.nama),o.kurang,o.ramai],[['ORANG BAHARU BINTI ALI'],['TC PERGI'],0,['TC KOSONG'],['SIR IRFAN','GUNA GMAIL BINTI ALI'],false]);assert(!/RAHSIA|012/.test(JSON.stringify(o)));
 // makluman sekali sahaja; tiada yang berubah sendiri
 const dulu=JSON.stringify(S());G.tiapMasa_();assert.equal(emel.length,0);DR()[19][1]='NAMA SEDANG DITAIP';G.tiapMasa_();assert.equal(emel.length,0);DR()[19][1]='ORANG BAHARU BINTI ALI';G.tiapMasa_();G.tiapMasa_();G.tiapMasa_();assert.equal(emel.length,1); // tunggu sehingga stabil, kemudian sekali
 assert.match(emel[0].body,/Baharu: ORANG BAHARU[\s\S]*Tiada lagi dalam data rasmi: SUDAH PERGI/);assert.equal(JSON.stringify(S()),dulu);tak(/tiada dalam senarai guru/,'mula',{},'baru');
@@ -18,6 +18,10 @@ const B=o.baharu[0].kunci;tak(/Kumpulan tidak/,'terimaGuru',{jenis:'baharu',kunc
 ok('terimaGuru',{jenis:'baharu',kunci:B,unit:{'Unit Beruniform':'BSMM'},hrt:'4 MOTIVATOR'});assert.deepEqual(Array.from(S().at(-1).slice(0,9),x=>x||''),['TS200','ORANG BAHARU BINTI ALI','4 MOTIVATOR','TC BARU','TEACHER','BSMM','','','baru'+D]);const m=ok('mula',{},'baru');assert.deepEqual([m.guru.hrt,m.kumpulan.map(k=>k.nama)],['4 MOTIVATOR',['BSMM']]);
 // buang: akses tamat serta-merta, butiran lama ada dalam log
 ok('mula',{},'pergi');ok('terimaGuru',{jenis:'keluar',kunci:o.keluar[0].kunci});tak(/tiada dalam senarai guru/,'mula',{},'pergi');assert(!S().some(x=>x[8]==='pergi'+D));assert.equal(S().length,20);const log=G.buku.get(props.DATABASE).getSheetByName('LOG GURU').d;assert.match(JSON.stringify(log.at(-1)),/DIBUANG.*PENGAKAP MUDA/);
+// berkecuali: hilang daripada semua senarai dan tidak boleh log masuk; boleh dimasukkan semula; koordinator tidak terkunci
+G.cache.set('sesi:kosong','kosong'+D);ok('mula',{},'kosong');for(const x of [{},{jenis:'kemas',kunci:'x'},{jenis:'constructor',kunci:'x'},{nama:'TIADA ORANG'}])tak(/berubah/,'kecualiGuru',x);ok('kecualiGuru',{jenis:'kosong',kunci:'Ekosong'+D});o=ok('guruRasmi',{});assert.deepEqual([o.kosong,o.baharu,o.keluar,o.kecuali],[[],[],[],[{nama:'TIADA KUMPULAN BIN AYAH'}]]);tak(/tiada dalam senarai guru/,'mula',{},'kosong');
+{const k=G.buku.get(props.DATABASE).getSheetByName('BERKECUALI').d;k.push(['BOS BIN AYAH','bos'+D,''],['GUNA GMAIL BINTI ALI','','']);G.cache.delete('guru4');assert.equal(ok('mula',{}).guru.admin,true);assert(!ok('guruRasmi',{}).kurang.includes('GUNA GMAIL BINTI ALI'));k.length=2}
+ok('kecualiGuru',{nama:'Tiada Kumpulan bin Ayah'});ok('mula',{},'kosong');
 // kumpulan untuk yang masih kosong
 tak(/sekurang/,'terimaGuru',{jenis:'kosong',kunci:'Ekosong'+D});ok('terimaGuru',{jenis:'kosong',kunci:'Ekosong'+D,unit:{'Kelab & Persatuan':'KELAB MEDIA'}});assert.equal(S().find(x=>x[8]==='kosong'+D)[7],'KELAB MEDIA');
 // emel dan nama penuh menyusul dalam data rasmi, dipadan ikut nama panggilan
