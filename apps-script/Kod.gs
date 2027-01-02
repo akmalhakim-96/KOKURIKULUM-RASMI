@@ -38,7 +38,7 @@ function doPost(e) {
   try {
     var b = JSON.parse(e.postData.contents);
     var d = b.data || {};
-    if (b.aksi === 'status') return jawab_({ ok: true, data: { selenggara: selenggara_() } });
+    if (b.aksi === 'status') return jawab_({ ok: true, data: { selenggara: selenggara_(), warna: sifat_('SELENGGARA_WARNA') } });
     if (b.aksi === 'tetapan') return jawab_({ ok: true, data: bacaTetapan_() });
     if (b.aksi === 'notis') return jawab_({ ok: true, data: notis_(d.endpoint) });
     if (b.aksi === 'maklumIbuBapa') return jawab_({ ok: true, data: maklumIbuBapa_(d.id) });
@@ -64,8 +64,14 @@ function selenggara_() { return sifat_('SELENGGARA') === '1'; }
 function semakSelenggara_(emel) { if (selenggara_() && !adakahAdmin_(emel)) throw ralat_('Website sedang dikemas kini. Cuba sebentar lagi.', 'SELENGGARA'); }
 function tukarSelenggara_(guru, d, s) {
   buka_(guru, s);
-  var p = PropertiesService.getScriptProperties(); if (d.hidup === true) p.setProperty('SELENGGARA', '1'); else p.deleteProperty('SELENGGARA');
-  return { selenggara: selenggara_() };
+  var p = PropertiesService.getScriptProperties();
+  // {hidup} = buka atau tutup; {warna} = warna latar halaman itu ('' = asal)
+  if (d.warna !== undefined) {
+    if (d.warna !== '' && !/^#[0-9a-f]{6}$/i.test(String(d.warna))) throw ralat_('Warna tidak sah.');
+    if (d.warna) p.setProperty('SELENGGARA_WARNA', String(d.warna).toLowerCase()); else p.deleteProperty('SELENGGARA_WARNA');
+  }
+  if (d.hidup !== undefined) { if (d.hidup === true) p.setProperty('SELENGGARA', '1'); else p.deleteProperty('SELENGGARA'); }
+  return { selenggara: selenggara_(), warna: sifat_('SELENGGARA_WARNA') };
 }
 
 /* ---------- log masuk ---------- */
