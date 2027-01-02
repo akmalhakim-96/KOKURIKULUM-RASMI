@@ -1828,14 +1828,14 @@ function semakGuru_() {
 }
 
 /* ---------- nama guru penasihat dalam helaian Unit, Sukan dan Kelab ---------- */
-/** Baris 2 setiap tab, di bawah tajuk. Hanya ditulis jika kosong atau memang baris ini. */
+/** Baris 3 setiap tab (tajuk digabungkan merentasi baris 1 dan 2). Hanya ditulis jika kosong atau memang baris ini. */
 function tulisPenasihat_() {
   var luar = kecuali_(), guru = bacaKokoGuru_().baris.filter(function (x) { return !luar.some(function (k) { return samaOrang_(k, x); }); });
   Object.keys(RASMI).forEach(function (kat) {
     var tab = tabKumpulan_(SpreadsheetApp.openById(RASMI[kat])), nama = tab.map(function (s) { return s.getName(); }), ahli = {};
     guru.forEach(function (x) { padan_(x[kat], nama).forEach(function (n) { (ahli[n] = ahli[n] || []).push(x.nama); }); });
     tab.forEach(function (sh) {
-      var sel = sh.getRange(2, 1), lama = String(sel.getDisplayValue()).trim(), baru = 'GURU PENASIHAT: ' + ((ahli[sh.getName()] || []).join(', ') || '-');
+      var sel = sh.getRange(3, 1), lama = String(sel.getDisplayValue()).trim(), baru = 'GURU PENASIHAT: ' + ((ahli[sh.getName()] || []).join(', ') || '-');
       if (lama && lama.indexOf('GURU PENASIHAT:') !== 0) return;
       if (lama !== baru) sel.setValue(baru);
     });

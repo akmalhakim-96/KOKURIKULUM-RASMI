@@ -61,7 +61,7 @@ Setiap 10 minit `semakKemasKini` membaca Kod.gs dari branch `main`. Kod baharu d
 
 Sumber: DATA RASMI GURU 2027 (`GURU_RASMI_ID`). Lajur No. IC tidak pernah dibaca. `semakGuru_` membandingkannya dengan LIST GURU koko setiap 10 minit dan memaklumkan koordinator selepas perubahan stabil pada dua semakan. **Tiada perubahan berlaku sendiri**: data rasmi datang daripada borang dan murid juga ada emel sekolah, jadi koordinator menerima setiap satu di Admin > Guru. Rekod dalam tab LOG GURU (DATABASE). Cikgu dalam tab BERKECUALI tidak dikira dan tidak boleh log masuk sebagai guru koko. Ujian: `node ujian/guru.cjs`
 
-`tulisPenasihat_` menulis `GURU PENASIHAT: ...` di baris 2 setiap tab Unit, Sukan dan Kelab setiap 10 minit (hanya jika baris itu kosong atau memang baris tersebut).
+`tulisPenasihat_` menulis `GURU PENASIHAT: ...` di baris 3 setiap tab Unit, Sukan dan Kelab setiap 10 minit (hanya jika baris itu kosong atau memang baris tersebut).
 
 ## Jawatan dan serah tugas
 
