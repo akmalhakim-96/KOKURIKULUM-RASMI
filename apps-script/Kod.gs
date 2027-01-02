@@ -43,6 +43,7 @@ function doPost(e) {
     if (b.aksi === 'notis') return jawab_({ ok: true, data: notis_(d.endpoint) });
     if (b.aksi === 'maklumIbuBapa') return jawab_({ ok: true, data: maklumIbuBapa_(d.id) });
     if (b.aksi === 'sijilSukan') return jawab_({ ok: true, data: sijilSukan_(d) });
+    if (b.aksi === 'masukAdmin') return jawab_({ ok: true, data: masukAdmin_(d.kataLaluan) });
     if (b.aksi === 'masuk') return jawab_({ ok: true, data: masuk_(d.token) });
     var guru = sesi_(b.sesi);
     semakSelenggara_(guru.emel);
@@ -72,6 +73,26 @@ function tukarSelenggara_(guru, d, s) {
   }
   if (d.hidup !== undefined) { if (d.hidup === true) p.setProperty('SELENGGARA', '1'); else p.deleteProperty('SELENGGARA'); }
   return { selenggara: selenggara_(), warna: sifat_('SELENGGARA_WARNA') };
+}
+
+/**
+ * Pintu kecemasan di halaman penyelenggaraan: kata laluan webmaster, tanpa Google. Hanya berfungsi semasa mod itu hidup,
+ * dan dikunci 15 minit selepas 5 cubaan salah (dikira bersama, kerana pemanggil belum dikenali).
+ */
+function masukAdmin_(kata) {
+  if (!selenggara_()) throw ralat_('Log masuk kata laluan hanya semasa penyelenggaraan.');
+  var c = CacheService.getScriptCache();
+  berkunci_(function () {
+    var n = Number(c.get('cuba:pintu') || 0);
+    if (n >= 5) throw ralat_('Terlalu banyak cubaan. Tunggu 15 minit, atau guna akaun Google.');
+    if (!kataBetul_(kata)) { c.put('cuba:pintu', String(n + 1), 900); throw ralat_('Kata laluan salah.'); }
+    c.remove('cuba:pintu');
+  });
+  var guru = cariGuru_(sifat_('ADMIN_EMEL').split(',')[0].trim().toLowerCase());
+  var sesi = Utilities.getUuid() + Utilities.getUuid();
+  c.put('sesi:' + sesi, guru.emel, 21600); c.put('admin:' + sesi, '1', 3600);
+  guru.admin = true; var awal = null; try { awal = mula_(guru); } catch (x) { console.error('Data awal: ' + String(x && x.message || x)); }
+  return { sesi: sesi, mula: awal };
 }
 
 /* ---------- log masuk ---------- */

@@ -15,12 +15,19 @@ export function useSelenggara(){const [hidup,setHidup]=useState(false),[warna,se
 function Latar({warna}){const ref=useRef();useEffect(()=>pasangInk(ref.current,warna),[warna]);return <canvas ref={ref} aria-hidden="true"/>}
 
 const Tajuk=({teks})=>teks.split(' ').flatMap((w,i,a)=>[<span key={i} className="w">{[...w].map((c,k)=><span key={k} style={{'--i':a.slice(0,i).join(' ').length+k}}>{c}</span>)}</span>,i<a.length-1?' ':null]);
-export function Selenggara({logo,warna,onAdmin}){
+/** Google dahulu; kata laluan Admin Master sebagai jalan kedua. */
+function Pintu({google,kata}){const [guna,setGuna]=useState(false),[pw,setPw]=useState(''),[sibuk,setSibuk]=useState(false),[err,setErr]=useState('');
+ const hantar=async e=>{e.preventDefault();setSibuk(true);setErr('');try{await kata(pw)}catch(x){setErr(x.message);setSibuk(false)}};
+ return <div className="pintu">{guna?<form onSubmit={hantar}><input type="password" autoFocus autoComplete="current-password" aria-label="Password Admin Master" placeholder="Password Admin Master" value={pw} onChange={e=>{setPw(e.target.value);setErr('')}}/><button type="submit" className="masuk" disabled={!pw||sibuk}>{sibuk?'Menyemak…':'Masuk'}</button></form>
+   :<>{google(setErr)}<p>Guna akaun Google sekolah.</p></>}
+  {err&&<em role="alert">{err}</em>}<button type="button" className="pautan" onClick={()=>{setGuna(!guna);setErr('')}}>{guna?'Guna akaun Google':'Guna password Admin Master'}</button></div>}
+export function Selenggara({logo,warna,google,kata}){const [buka,setBuka]=useState(false);
  return <div data-sedia className="kk-selenggara" role="main" style={{background:tona(warna).gelap}}><Latar warna={warna}/>
   <div className="tengah"><div className="pentas">{[0,1,2].map(i=><i key={i} className="riak" style={{'--i':i}}/>)}
     <div className={'logo'+(logo?' utuh':'')}><img src={logo||logoAsal} alt="Logo sekolah" className="gelang"/>{!logo&&<img src={logoAsal} alt="" className="pusat"/>}</div><b className="titis"/></div>
    <h1><Tajuk teks="Website sedang dikemas kini"/></h1><p>Sistem Kokurikulum akan kembali sebentar lagi. Biarkan halaman ini terbuka, ia akan bertukar sendiri bila siap.</p></div>
-  <div className="bawah"><button type="button" onClick={onAdmin}><Lock className="w-4 h-4"/>Admin</button><small>Hak terpelihara SIR AKMAL</small></div></div>}
+  <div className="bawah">{buka?<Pintu google={google} kata={kata}/>
+    :<button type="button" onClick={()=>{window.google?.accounts?.id?.disableAutoSelect();setBuka(true)}}><Lock className="w-4 h-4"/>Admin</button>}<small>Hak terpelihara SIR AKMAL</small></div></div>}
 
 const PILIHAN=[['Biru',WARNA_ASAL],['Hijau','#0f7a5a'],['Ungu','#5b3fb0'],['Merah','#a8263d'],['Jingga','#b85a10'],['Kelabu','#46566b']];
 function Warna({warna,siap,kunci}){const [pilih,setPilih]=useState(warna||WARNA_ASAL),[sibuk,setSibuk]=useState(false),[msg,setMsg]=useState(''),[err,setErr]=useState('');

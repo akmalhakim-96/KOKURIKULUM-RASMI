@@ -171,27 +171,30 @@ function Admin({cfg,setCfg,open,setOpen}){const [pw,setPw]=useState(''),[err,set
 
 /* ---------- log masuk ---------- */
 let gsi;const muatGoogle=()=>gsi??=new Promise((ok,no)=>{if(window.google?.accounts)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{gsi=null;no()};document.head.append(s)});
-function Masuk({onIn,nota,admin,kembali}){const ref=useRef(),[err,setErr]=useState(nota||''),[sibuk,setSibuk]=useState(false);
+/** Butang Google sekolah: dipakai di halaman log masuk dan di dalam halaman penyelenggaraan. */
+function ButangGoogle({onIn,ralat}){const ref=useRef(),[sibuk,setSibuk]=useState(false);
  useEffect(()=>{if(!sedia)return;let on=true;
   muatGoogle().then(()=>{if(!on||!ref.current)return;
-   google.accounts.id.initialize({client_id:CLIENT_ID,hd:'sekolahtinta.edu.my',callback:async r=>{setSibuk(true);setErr('');try{const s=await api('masuk',{token:r.credential});setSesi(s.sesi);await onIn(s.mula)}catch(e){setErr(e.message);setSibuk(false)}}});
-   google.accounts.id.renderButton(ref.current,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',width:280,locale:'ms'})}).catch(()=>on&&setErr('Butang Google tidak dapat dimuatkan. Semak internet dan muat semula halaman.'));
+   google.accounts.id.initialize({client_id:CLIENT_ID,hd:'sekolahtinta.edu.my',callback:async r=>{setSibuk(true);ralat('');try{const s=await api('masuk',{token:r.credential});setSesi(s.sesi);await onIn(s.mula)}catch(e){ralat(e.message);setSibuk(false)}}});
+   google.accounts.id.renderButton(ref.current,{theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',width:280,locale:'ms'})}).catch(()=>on&&ralat('Butang Google tidak dapat dimuatkan. Semak internet dan muat semula halaman.'));
   return()=>{on=false}},[]);
+ return <div className="min-h-[44px] flex justify-center"><div ref={ref} className={sibuk?'hidden':''}/>{sibuk&&<p role="status" className="text-sm font-bold flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin"/>Mengenal pasti cikgu…</p>}</div>}
+function Masuk({onIn,nota}){const [err,setErr]=useState(nota||'');
  return <div data-sedia className="min-h-screen grid grid-rows-[38vh_1fr] md:grid-rows-1 md:grid-cols-[1.35fr_1fr] bg-white">
  <div className="relative overflow-hidden bg-[#082036] text-white"><div className="hero-foto absolute inset-0"><img src={CFG.gambar||banner} alt="" className="w-full h-full object-cover kenburns"/></div><div className="masuk-lapis absolute inset-0"/>
   <div className="stagger relative h-full flex flex-col justify-end p-6 md:p-14"><p className="text-sm md:text-lg font-semibold text-blue-100">{CFG.nama}</p><h1 className="tajuk text-[2.6rem] md:text-7xl leading-[.98] mt-1">Kokurikulum <span className="text-[#FFC928]">{CFG.tahun}</span></h1><p className="hidden md:block text-base text-white mt-5 max-w-[46ch]">{CFG.cogan}</p></div></div>
  <div className="stagger flex flex-col items-center md:justify-center text-center gap-5 px-6 py-8"><Logo besar/>
-  <div><h2 className="text-xl text-slate-900">{admin?'Log masuk admin':'Log masuk cikgu'}</h2><p className="text-sm text-slate-600 mt-1">{admin?'Website sedang diselenggara. Hanya admin boleh masuk buat masa ini.':'Guna emel sekolah. Tiada kata laluan baharu.'}</p></div>
-  {sedia?<div className="min-h-[44px] flex justify-center"><div ref={ref} className={sibuk?'hidden':''}/>{sibuk&&<p role="status" className="text-sm font-bold text-blue-700 flex items-center gap-2"><RefreshCw className="w-4 h-4 animate-spin"/>Mengenal pasti cikgu…</p>}</div>:<p className="text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sistem belum disambungkan. Isi API_URL dan CLIENT_ID dalam config.js.</p>}
+  <div><h2 className="text-xl text-slate-900">Log masuk cikgu</h2><p className="text-sm text-slate-600 mt-1">Guna emel sekolah. Tiada kata laluan baharu.</p></div>
+  {sedia?<div className="text-blue-700"><ButangGoogle onIn={onIn} ralat={setErr}/></div>:<p className="text-xs font-bold text-amber-800 bg-amber-50 rounded-xl p-3">Sistem belum disambungkan. Isi API_URL dan CLIENT_ID dalam config.js.</p>}
   {err&&<Ralat>{err}</Ralat>}
-  {admin?<button type="button" onClick={kembali} className="text-sm font-bold text-blue-700 underline underline-offset-4 cursor-pointer py-2">Kembali</button>:<p className="text-xs text-slate-500 max-w-[34ch]">Hanya emel @sekolahtinta.edu.my yang ada dalam senarai guru boleh masuk.</p>}</div></div>}
+  <p className="text-xs text-slate-500 max-w-[34ch]">Hanya emel @sekolahtinta.edu.my yang ada dalam senarai guru boleh masuk.</p></div></div>}
 
 /* ---------- aplikasi ---------- */
 function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,setMula]=useState(adaSesi()),[gagal,setGagal]=useState(''),[segar,setSegar]=useState(false);
  const [tab,setTab]=useState('utama'),[drawer,setDrawer]=useState(false),[bell,setBell]=useState(false),[pilih,setPilih]=useState({}),[draf,setDraf]=useState({});
  const [cfg,setCfgState]=useState(CFG),[admin,setAdmin]=useState(false),[bhg,setBhg]=useState('tetapan'),[terbuka,setTerbuka]=useState(!window.pembuka),[baik,setBaik]=useState('');
  const [notis,setNotis]=useState(false),[stNotis,setStNotis]=useState('');
- const [tutup,setTutup,warna,setWarna]=useSelenggara(),[pintu,setPintu]=useState(false);
+ const [tutup,setTutup,warna,setWarna]=useSelenggara();
  const [drawerOn,drawerOut]=usePresence(drawer),[bellOn,bellOut]=usePresence(bell,200);
  CFG=cfg;
  const setCfg=v=>{const g=gabung(v);CFG=g;setCfgState(g);document.title='Kokurikulum '+g.tahun+' | '+g.nama;try{localStorage.setItem('pajsk-tetapan',JSON.stringify(g))}catch{}};
@@ -220,9 +223,10 @@ function App(){const [d,setD]=useState(null),[nota,setNota]=useState(''),[mula,s
  const go=t=>vt(()=>{setTab(t);setDrawer(false);setBell(false);window.scrollTo({top:0,behavior:'instant'})});
  const buka=(k,w)=>{setPilih({k:k.kategori+k.nama,w});go('hadir')};
  const keluar=()=>{api('keluar').catch(()=>{});window.google?.accounts?.id?.disableAutoSelect();setNota('');vt(bersih)};
- if(tutup&&!mula&&!d?.guru.admin&&!(pintu&&!d))return <Selenggara warna={warna} logo={cfg.logo} onAdmin={()=>{if(d){window.google?.accounts?.id?.disableAutoSelect();bersih()}setPintu(true)}}/>;
+ const masukPintu=async x=>{setDraf({});setPilih({});setTab('utama');setAdmin(false);await muat(x)};
+ if(tutup&&!mula&&!d?.guru.admin)return <Selenggara warna={warna} logo={cfg.logo} google={ralat=><ButangGoogle ralat={ralat} onIn={masukPintu}/>} kata={async k=>{const s=await api('masukAdmin',{kataLaluan:k});setSesi(s.sesi);await masukPintu(s.mula)}}/>;
  if(mula)return <div data-sedia={gagal?"":undefined} className="min-h-screen bg-[#082036] text-white flex flex-col items-center justify-center gap-4 p-4"><div className="logo-hidup">{!gagal&&<><i/><i/></>}<Logo besar/></div>{gagal?<><Ralat>{gagal}</Ralat><button onClick={cuba} className="px-5 py-2.5 rounded-2xl bg-blue-600 text-sm font-black cursor-pointer">Cuba lagi</button></>:<p role="status" className="sr-only">Memuatkan data</p>}</div>;
- if(!d)return <Masuk onIn={muat} nota={nota} admin={tutup} kembali={()=>setPintu(false)}/>;
+ if(!d)return <Masuk onIn={muat} nota={nota}/>;
  const ubah=(k,w,f)=>setD(x=>({...x,kumpulan:x.kumpulan.map(g=>g.nama===k.nama&&g.kategori===k.kategori?{...g,murid:g.murid.map(m=>({...m,hadir:m.hadir.map((v,i)=>i===w-1?f(m):v)}))}:g)}));
  const lagi=tertunggak(d),next=akanDatang(d)[0],awal=d.guru.nama.split(/\s+/).map(w=>w[0]).join('').slice(0,2);
  const item=(id,l,I)=> <button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)} className={'sisi relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm text-left cursor-pointer '+(tab===id?'text-slate-950 font-black':'text-slate-200 hover:bg-white/10 font-medium')}>{tab===id&&<span className="pill bg-[#FFC928]"/>}<I className="relative w-4 h-4"/><span className="relative">{l}</span></button>;

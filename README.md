@@ -65,7 +65,7 @@ Sumber: DATA RASMI GURU 2027 (`GURU_RASMI_ID`). Lajur No. IC tidak pernah dibaca
 
 ## Mod penyelenggaraan
 
-Admin > Tetapan > Mod penyelenggaraan (Script property `SELENGGARA`). Hanya admin boleh masuk; web cikgu dan web ibu bapa memaparkan halaman "sedang dikemas kini" dan menyemak semula setiap minit. Peringatan emel tidak terjejas.
+Admin > Tetapan > Mod penyelenggaraan (Script property `SELENGGARA`). Hanya admin boleh masuk; web cikgu dan web ibu bapa memaparkan halaman "sedang dikemas kini" dan menyemak semula setiap minit. Peringatan emel tidak terjejas. Halaman itu ada pintu Google (admin sahaja) dan pintu kata laluan webmaster (hanya semasa mod hidup; dikunci 15 minit selepas 5 cubaan salah).
 
 ## Jawatan dan serah tugas
 
